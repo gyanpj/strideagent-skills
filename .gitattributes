@@ -1,0 +1,4 @@
+# The shipped scripts compare SHA-256 values, so git must never change the ends of lines.
+* -text
+# 40,000 lines made by a script. A line-by-line diff of them helps nobody.
+shared-tests/cvss/cvss-v4-vectors.txt -text -diff

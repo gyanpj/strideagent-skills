@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Archetypes, how to detect them, and their question sets",
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "archetypes"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "archetypes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "status", "question_set", "signals"],
+      "properties": {
+        "id": {"enum": ["web-api", "event-data", "cloud-k8s", "ai-agentic", "cicd", "self-hosted", "vehicle-os"]},
+        "name": {"type": "string", "minLength": 1}, "status": {"enum": ["draft", "supported"]},
+        "question_set": {"enum": [null, "Web apps, web services, and APIs", "Backend, event-driven, and data pipelines",
+          "Cloud, Kubernetes, and control planes", "Self-hosted and clustered software", "AI/LLM and agentic", "Build and deployment (CI/CD)"]},
+        "signals": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    }}
+  }
+}

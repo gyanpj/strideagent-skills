@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "archetypes": [
+    {"id": "web-api", "name": "Web apps, web services, and APIs", "status": "draft",
+     "question_set": "Web apps, web services, and APIs",
+     "signals": ["HTTP route or controller definitions", "OpenAPI or GraphQL schema", "Browser templates or front-end code", "Session, cookie, or CORS settings"]},
+    {"id": "event-data", "name": "Backend services, event-driven systems, and data pipelines", "status": "draft",
+     "question_set": "Backend, event-driven, and data pipelines",
+     "signals": ["Queue, topic, or stream producers and consumers", "Event schemas", "Scheduled or batch jobs", "Workflow or data transformation definitions"]},
+    {"id": "cloud-k8s", "name": "Cloud, Kubernetes, and control planes", "status": "draft",
+     "question_set": "Cloud, Kubernetes, and control planes",
+     "signals": ["Infrastructure as code", "Kubernetes manifests, Helm charts, or operators", "Cloud roles and policies", "Container image definitions"]},
+    {"id": "ai-agentic", "name": "AI/LLM and agentic", "status": "draft",
+     "question_set": "AI/LLM and agentic",
+     "signals": ["Calls to a model API or inference server", "Prompt templates", "Agent tools or MCP servers", "Embeddings or a vector store", "Model weights or training jobs"]},
+    {"id": "cicd", "name": "CI/CD and supply chain", "status": "draft",
+     "question_set": "Build and deployment (CI/CD)",
+     "signals": ["Pipeline or workflow definitions", "Build, release, or signing scripts", "Package or image publishing", "Deployment credentials"]},
+    {"id": "self-hosted", "name": "Self-hosted and clustered software (Linux/Windows)", "status": "draft",
+     "question_set": "Self-hosted and clustered software",
+     "signals": ["Installers or operating system packages", "systemd units or Windows services", "Cluster membership or leader election", "Backup, restore, or upgrade tools for customer hosts"]},
+    {"id": "vehicle-os", "name": "Vehicle OS", "status": "draft",
+     "question_set": null,
+     "signals": ["CAN, LIN, FlexRay, or automotive Ethernet code", "AUTOSAR or ROS configuration", "Vehicle diagnostics or over-the-air updates", "Sensor, planning, or vehicle control modules"]}
+  ]
+}

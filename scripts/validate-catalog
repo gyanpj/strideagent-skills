@@ -1,0 +1,525 @@
+#!/usr/bin/env python3
+"""Check the attack catalog and question bank. Exit 0: valid, 1: problems found, 2: wrong use."""
+import argparse
+import contextlib
+import functools
+import hashlib
+import itertools
+import os
+import re
+import sys
+import unicodedata
+import warnings
+from pathlib import Path
+
+from common import (
+    COPIED,
+    HASHES,
+    SKILL,
+    WRITTEN,
+    hashes_file,
+    read_regular,
+    shown,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(1, str(ROOT / "plugin" / SKILL / "scripts"))
+
+import cvss  # noqa: E402
+import redact  # noqa: E402
+import safefiles  # noqa: E402
+from safefiles import (  # noqa: E402
+    compiled,
+    filled_in,
+    installed_files,
+    is_blank,
+    is_type,
+    parse_json,
+    plain,
+    rule_patterns,
+    schema_problems,
+)
+from target import LINK  # noqa: E402
+
+DIALECT = "https://json-schema.org/draft/2020-12/schema"
+# Besides format_version, the fields that a schema must demand, whatever else it says.
+NEEDED = {"secrets": ("patterns", "not_secret"), "questions": ("questions",),
+          "skip": ("folders", "files", "secret_files", "always_keep"),
+          "attacks": ("attacks", "vehicle_safety", "catalog_version"),
+          "archetypes": ("archetypes",),
+          "cvss": ("metrics", "severity", "levels", "scores"),
+          "findings": ("group", "results", "threats"),
+          "model": ("components", "flows", "boundaries"), "answers": ("answers",),
+          "results": ("labels", "threats", "last_threat_number"),
+          "target": ("level", "parts", "connections", "data_types", "users", "confirmed_by_user")}
+FILLED = {"cvss", "secrets", "skip"}  # an empty list in these would turn a rule off without a word
+# The lists of records with an ID, and the files that declare which IDs these lists must have.
+RECORDS = {"attacks": ("attacks", "vehicle_safety"), "questions": ("questions",),
+           "archetypes": ("archetypes",), "secrets": ("patterns",)}
+CATALOG = ("attacks", "questions")
+MAX_BYTES = 5 * 1024 * 1024
+MAX_PROBLEMS = 100  # kept for each kind of check in each file
+# Any number 155, also written with spaces, dashes, or underscores between its digits, because it
+# may mean UN R155 (PB4). Only an explicit identifier from another list is allowed.
+# folded() puts \0 around a digit that may be a footnote mark, so that a number can end there.
+R155 = re.compile(r"(?<!\d)1[\s_\0-]*5[\s_\0-]*5(?!\d)")
+OTHER_155 = re.compile(r"\b(?:CWE|CAPEC|SP 800)-\0*1\0*5\0*5(?!\d)")
+# Machine-made values, which their schemas restrict: search patterns, and hashes with a count.
+NOT_TEXT = {"regex", "contains", "id_digests"}
+# The parts of a pattern: an escaped character, a set in brackets, a count, or one character.
+PARTS = re.compile(r"\\.|\[\^?\]?(?:\\.|[^\]\\])*\]|\{(?P<low>[0-9]+)(?:,(?P<high>[0-9]*))?\}|.",
+                   re.DOTALL)
+STOPS = re.compile(r"\s*stop\b", re.IGNORECASE)  # an if_nobody_knows text that is no assumption
+# The only metrics that a draft severity may have besides the base ones: people can be harmed.
+HARM = {("MSI", "S"), ("MSA", "S")}
+
+
+def load(path):
+    """Read one JSON file. Raises ValueError, naming the file, if it cannot."""
+    try:
+        raw = read_regular(os.path.realpath(path), MAX_BYTES, hard_links=True)
+        return parse_json(raw)
+    except (OSError, ValueError, RecursionError) as error:
+        raise ValueError(f"{path.name} is not usable: {error}") from None
+
+
+@contextlib.contextmanager
+def strict():
+    """Refuse patterns with a warning: a newer Python refuses them, or reads them differently."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        yield
+
+
+def is_count(value):
+    return is_type(value, "integer") and value >= 0
+
+
+def is_names(value):
+    return (isinstance(value, list) and all(isinstance(name, str) for name in value)
+            and len(set(value)) == len(value))
+
+
+def most_repeats(pattern):
+    """Return the largest count in a pattern. Counts inside each other are multiplied, as Go does.
+
+    The part before a count is a group, a set in brackets, or one character. For {2,}, the 2 counts.
+    """
+    outer, most, last = [], 1, 1  # most: in this group so far. last: in the part just before
+    for token in PARTS.finditer(pattern):
+        if token[0] == "(":
+            outer.append(most)
+            most = last = 1
+        elif token[0] == ")":
+            most, last = max(outer.pop(), most), most
+        elif token["low"]:
+            last *= int(token["high"] or token["low"])
+            most = max(most, last)
+        elif token[0] not in ("*", "+", "?"):  # these keep the part before them
+            last = 1
+    return most
+
+
+def is_portable(pattern):
+    """Tell whether Python, Go, and JSON Schema read a pattern in the same way.
+
+    So no special letters such as \\s, no options or a + after a count, and $ only at the end. Only
+    Python reads {,5} as a count, and Go refuses to repeat anything more than 1,000 times.
+    """
+    with strict():
+        compiled(pattern, "pattern")
+    return (isinstance(pattern, str) and most_repeats(pattern) <= 1000 and not re.search(
+        r"\\[A-Za-z0-9$]|\(\?(?!:)|[*+?}]\+|\$.|\{,", pattern, re.DOTALL))
+
+
+# For each type of value, the keywords that a schema may use, with a check of their own value.
+# schema_problems() implements exactly these. A schema without a type needs an enum.
+ANY = {"enum": lambda value: isinstance(value, list) and value, "const": lambda _: True}
+NUMBER = {**ANY, "minimum": lambda value: is_type(value, "number")}
+KEYWORDS = {
+    None: ANY, "boolean": ANY, "integer": NUMBER, "number": NUMBER,
+    "string": {**ANY, "minLength": is_count, "maxLength": is_count, "pattern": is_portable},
+    "array": {"items": lambda _: True, "minItems": is_count, "maxItems": is_count,
+              "uniqueItems": lambda value: is_type(value, "boolean")},
+    "object": {"properties": lambda value: isinstance(value, dict), "required": is_names,
+               "additionalProperties": lambda value: value is False}}
+
+
+def check_schema(schema, where, references=(), filled=False):
+    """Raise ValueError unless a schema uses only what schema_problems() implements.
+
+    It must also limit every value, as all in schemas/ do, so none was cut down. With filled, it
+    must refuse every empty list. references are the values that $ref can have.
+    """
+    if not isinstance(schema, dict):
+        raise ValueError(f"{where}: a schema must be an object")
+    if "$ref" in schema and len(schema) == 1 and schema["$ref"] in references:
+        return
+    kind = schema.get("type")
+    if "type" in schema and not (isinstance(kind, str) and kind in KEYWORDS):
+        raise ValueError(f"{where}: this 'type' is not supported")
+    for key, value in schema.items():
+        if key in ("title", "description"):
+            right = isinstance(value, str)
+        else:
+            right = key == "type" or key in KEYWORDS[kind] and KEYWORDS[kind][key](value)
+        if not right:
+            raise ValueError(f"{where}: {key!r} or its value is not supported here")
+    for value in [*schema.get("enum", []), *([schema["const"]] if "const" in schema else [])]:
+        if isinstance(value, (list, dict)) or kind and not is_type(value, kind):
+            raise ValueError(f"{where}: a value in 'enum' or 'const' has another type")
+    fields = schema.get("properties", {})
+    if (kind is None and "enum" not in schema or kind == "array" and "items" not in schema
+            or kind == "array" and filled and not schema.get("minItems")
+            or kind == "object" and not ("additionalProperties" in schema and schema.get("required")
+                                         and set(schema["required"]) <= set(fields))):
+        raise ValueError(f"{where}: it must limit every value")
+    for key, child in [*fields.items(), *([("items", schema["items"])] if kind == "array" else [])]:
+        check_schema(child, f"{where}.{key}", references, filled)
+
+
+def usable_schema(data, name):
+    """Return a parsed schema with its definitions filled in, or raise ValueError."""
+    where, needed = f"{name}.schema.json", {"format_version", *NEEDED.get(name, ())}
+    if not isinstance(data, dict) or data.get("$schema", DIALECT) != DIALECT:
+        raise ValueError(f"{where}: a schema must be an object, and its $schema {DIALECT}")
+    shared = data.get("$defs", {})
+    if not isinstance(shared, dict) or not all(map(plain, shared)):
+        raise ValueError(f"{where}: $defs must be an object with plain names")
+    for key, definition in shared.items():  # without references, so that none is left in them
+        check_schema(definition, f"{where}: $defs.{key}", filled=name in FILLED)
+    root = {key: value for key, value in data.items() if key not in ("$schema", "$defs")}
+    other = {"model.schema.json": load_schema("model")} if name == "results" else {}
+    check_schema(root, where, [*(f"#/$defs/{key}" for key in shared), *other], name in FILLED)
+    if not (needed <= set(root.get("required", ()))
+            and root["properties"]["format_version"] == {"type": "integer", "const": 1}):
+        raise ValueError(f"{where}: it must require {', '.join(sorted(needed))}, and version 1")
+    return filled_in(root, {**shared, **other})
+
+
+def text_ids(records):
+    return [record["id"] for record in records
+            if isinstance(record, dict) and isinstance(record.get("id"), str)]
+
+
+def id_problems(data, key, complete):
+    """Yield repeated record IDs in a list of a shared file.
+
+    With complete, also yield a problem unless it holds exactly the IDs that the file declares.
+    """
+    ids, seen = text_ids(data[key]), set()
+    for name in ids:
+        if name in seen:
+            yield plain(name) or key, "unique ID", "ID is used more than once"
+        seen.add(name)
+    digest = hashlib.sha256("\n".join(sorted(ids)).encode("utf-8", "backslashreplace")).hexdigest()
+    declared = data["id_digests"] if isinstance(data.get("id_digests"), dict) else {}
+    if complete and declared.get(key) != f"{len(ids)}:{digest}":
+        yield key, "complete list", f"id_digests does not match: found {len(ids)}:{digest}"
+
+
+def load_schema(name):
+    return usable_schema(load(ROOT / "schemas" / f"{name}.schema.json"), name)
+
+
+@functools.lru_cache
+def secret_patterns():
+    rules = load(ROOT / "rules/secrets.json")
+    with strict():
+        patterns, _ = rule_patterns(rules, "rules/secrets.json")
+    # A rule with files is for configuration files, not for the prose of the catalog.
+    return [pattern for rule, pattern in zip(rules["patterns"], patterns) if "files" not in rule]
+
+
+def folded(char):
+    """Return a character in its plain form. Marks and invisible characters become nothing.
+
+    One character at a time, because normalizing a whole text can take very long.
+    """
+    kind = unicodedata.category(char)
+    if kind == "Nd":
+        return str(unicodedata.digit(char))
+    if kind == "Pd":
+        return "-"
+    plain_form = "" if kind[0] in "MC" else unicodedata.normalize("NFKC", char)
+    # A superscript or circled digit, for example, can be part of a number or a note after it.
+    return f"\0{plain_form}\0" if any(map(str.isdecimal, plain_form)) else plain_form
+
+
+def mentions_r155(value):
+    if not value.isascii():
+        value = "".join(char if char.isascii() else folded(char) for char in value)
+    return bool(R155.search(OTHER_155.sub("x", value)))
+
+
+def text_rules(value):
+    """Yield each rule that a text breaks. Callers must not print the text: it may be a secret."""
+    if any(pattern.search(value) for pattern in secret_patterns()):
+        yield "no secrets"
+    if value and is_blank(value):  # whether it may be empty is up to the schema
+        yield "not blank"
+    if mentions_r155(value):
+        yield "no R155"
+    if LINK.search(value):
+        yield "no web links"
+    if not value.isprintable() and any(
+            unicodedata.category(char)[0] == "C" or char in "\u2028\u2029" for char in value):
+        yield "no control characters"
+
+
+def text_problems(value, where="top level"):
+    """Yield problems for any text, including keys, that must not be in public catalog data."""
+    if isinstance(value, dict):
+        name = plain(value.get("id")) or where
+        for key, item in value.items():
+            yield from text_problems(key, name)
+            if key not in NOT_TEXT:
+                yield from text_problems(item, f"{name}.{plain(key) or '(not shown)'}"[:200])
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from text_problems(item, f"{where}[{index}]"[:200])
+    elif isinstance(value, str):
+        for rule in text_rules(value):
+            yield where, rule, "the text breaks this rule"
+
+
+def reference_problems(data, key, attack_ids):
+    """Yield references to attacks that do not exist."""
+    for index, record in enumerate(data[key]):
+        attacks = record.get("attacks") if isinstance(record, dict) else None
+        for attack in attacks if isinstance(attacks, list) else []:
+            if isinstance(attack, str) and attack not in attack_ids:
+                yield (plain(record.get("id")) or f"{key}[{index}]", "attack reference",
+                       f"{plain(attack) or 'an ID'} is not in the catalog")
+
+
+def stop_problems(questions, complete):
+    """Yield questions whose must_be_answered and if_nobody_knows contradict each other.
+
+    A text that says to stop needs the field only with complete, because older files have no field.
+    """
+    for index, item in enumerate(questions):
+        text = item.get("if_nobody_knows") if isinstance(item, dict) else None
+        if isinstance(text, str):
+            stops, marked = bool(STOPS.match(text)), "must_be_answered" in item
+            if marked and not stops or stops and complete and not marked:
+                yield (plain(item.get("id")) or f"questions[{index}]", "must be answered",
+                       "must_be_answered needs an if_nobody_knows that begins with Stop, and the "
+                       "other way round")
+
+
+def domain_problems(attacks, schema):
+    used = [attack.get("domain") for attack in attacks if isinstance(attack, dict)]
+    try:
+        domains = schema["properties"]["attacks"]["items"]["properties"]["domain"]["enum"]
+    except KeyError:
+        yield "attacks", "all domains", "attacks.schema.json has no list of domains"
+        return
+    for domain in domains:
+        if domain not in used:
+            yield "attacks", "all domains", f"no attack in {domain!r}"
+
+
+@contextlib.contextmanager
+def original_rules():
+    """Make the shipped scripts use the rules of this repository that a CVSS vector needs.
+
+    The installed copies may be missing or older, for example just before sync-assets writes them.
+    """
+    files = {safefiles.SHARED[name]: read_regular(ROOT / "rules" / f"{name}.json", hard_links=True)
+             for name in ("cvss", "secrets")}  # secrets: messages must not repeat one
+    caches = (safefiles.load_shared, cvss.tables, redact.patterns, redact.label_pattern)
+    installed, safefiles.installed = safefiles.installed, lambda: files
+    try:
+        for cached in caches:
+            cached.cache_clear()
+        yield
+    finally:
+        safefiles.installed = installed
+        for cached in caches:
+            cached.cache_clear()
+
+
+def vector_problem(vector):
+    """Return what is wrong with the vector of a draft severity, or None."""
+    metrics = cvss.parse(vector)
+    if cvss.join(metrics) != vector:
+        return "leave out each metric with the value X"
+    for name, value in metrics.items():
+        if cvss.tables()[0][name]["group"] != "base" and (name, value) not in HARM:
+            return f"besides the base metrics, only MSI:S and MSA:S are allowed, not {name}"
+    return None if cvss.score(metrics)[0] > 0 else "its score is 0"
+
+
+def severity_problems(attacks, complete):
+    """Yield attacks whose draft severity is missing or has a wrong vector.
+
+    Only this repository's own catalog must have one for each attack, so only with complete.
+    """
+    with original_rules():
+        for index, attack in enumerate(attacks):
+            if not isinstance(attack, dict):
+                continue  # the schema says so
+            name, severity = plain(attack.get("id")) or f"attacks[{index}]", attack.get("severity")
+            if complete and "severity" not in attack:
+                yield name, "severity", "this catalog needs one for each attack"
+            if isinstance(severity, dict) and isinstance(severity.get("vector"), str):
+                try:
+                    problem = vector_problem(severity["vector"])
+                except ValueError as error:
+                    problem = str(error)
+                except (KeyError, IndexError, TypeError, ZeroDivisionError, safefiles.Stop):
+                    problem = "rules/cvss.json or rules/secrets.json cannot be used to check it"
+                if problem:
+                    yield name, "vector", problem
+            if isinstance(severity, dict) and "level" in severity and severity.get(
+                    "review") != "Draft":
+                yield name, "level", "only a Draft may have one: a reviewed level is its vector's"
+            if isinstance(severity, dict):
+                unsure = severity.get("unsure") is True
+                if "level" in severity and not unsure:
+                    yield name, "level", "only an unsure draft may have one"
+                elif complete and unsure and "level" not in severity and severity.get(
+                        "review") == "Draft":
+                    yield name, "level", "this catalog needs one for each unsure draft"
+
+
+def cvss_problems(data):
+    """Yield missing or repeated records of the CVSS tables, and scores above 10."""
+    both = ("00", "01", "10", "11", "21")  # eq3 and eq6 depend on each other
+    cells = [one + two + pair[0] + four + five + pair[1] for one, two, pair, four, five in
+             itertools.product("012", "01", both, "012", "012")]
+    levels = [(part, level) for part, names in (
+        ("eq1", "012"), ("eq2", "01"), ("eq3eq6", both), ("eq4", "012"), ("eq5", "012"))
+        for level in names]
+    if sorted(item["cell"] for item in data["scores"]) != sorted(cells):
+        yield "scores", "complete list", f"it needs each of the {len(cells)} cells once"
+    if sorted((item["part"], item["level"]) for item in data["levels"]) != sorted(levels):
+        yield "levels", "complete list", f"it needs each of the {len(levels)} levels once"
+    for item in data["scores"]:
+        if item["score"] > 10:
+            yield f"scores ({item['cell']})", "maximum", "score is above 10"
+
+
+def is_assets(folder):
+    """Tell whether this is the assets folder of an installed skill, however its name is written."""
+    try:
+        return os.path.samefile(folder, folder.parent / "assets")
+    except OSError:  # there is no such folder. If the catalog is unreadable, load() reports it
+        return False
+
+
+def package_problems(skill):
+    """Yield (file, record, rule, detail) for each installed file that differs from its original.
+
+    The shared files are judged as the installed commands do it. None of them is used.
+    """
+    for copy, _, problem in installed_files(skill):
+        if problem:
+            yield copy, "file", "same as the original", problem
+    for name in (HASHES, *WRITTEN):
+        if name.startswith(f"{SKILL}/scripts/") or name == f"{SKILL}/SKILL.md":  # its safety rules
+            copy, detail = os.path.relpath(name, SKILL), "the content is different"
+            try:
+                if (read_regular(skill / copy, hard_links=True)
+                        == read_regular(ROOT / "plugin" / name, hard_links=True)):
+                    continue
+            except (OSError, ValueError) as error:
+                detail = str(error)
+            yield copy, "file", "same as the original", detail
+
+
+def hash_problems():
+    """Yield a problem unless the shipped scripts know these originals, and so accept them."""
+    content = {copy: read_regular(ROOT / original, hard_links=True)
+               for original, copy in COPIED.items()}
+    recorded = read_regular(ROOT / "plugin" / HASHES, hard_links=True)
+    if hashes_file({**dict.fromkeys(COPIED.values()), **content}) != recorded:
+        yield ("shipped.py", "file", "up to date",
+               "the shared files have changed. Run scripts/sync-assets")
+
+
+def capped(problems):
+    """Pass on the first problems only, so that a bad file cannot use up time and memory."""
+    yield from itertools.islice(problems, MAX_PROBLEMS)
+    if next(problems, None):
+        yield "file", "too many problems", f"only the first {MAX_PROBLEMS} of this kind are listed"
+
+
+def validate(folder, complete=False, recorded=False):
+    """Return every problem as (file, record, rule, detail), and the number of records per list.
+
+    With complete, all shared files and schemas are checked. With recorded, also what ships.
+    """
+    problems, counts, attack_ids = [], {}, None
+    files = {name: folder / f"{name}.json" for name in CATALOG}
+    if complete:
+        files["archetypes"] = ROOT / "method" / "archetypes.json"
+        files.update((name, ROOT / "rules" / f"{name}.json")
+                     for name in ("cvss", "prices", "secrets", "skip"))
+        for name in sorted({path[8:-12] for path in COPIED if path.startswith("schemas/")}
+                           - set(files)):  # the others are loaded below, with their data
+            try:
+                load_schema(name)
+            except (ValueError, RecursionError) as error:
+                problems.append((f"{name}.schema.json", "file", "usable", str(error)))
+    if recorded:
+        # An installed copy, or the one in plugin/, also if a link leads to or away from it.
+        for beside in {Path(find(folder)).parent for find in (os.path.realpath, os.path.abspath)}:
+            if is_assets(beside):
+                problems += package_problems(beside.parent)
+    for name, path in files.items():
+        try:
+            schema, data = load_schema(name), load(path)
+            checks = [schema_problems(data, schema)]
+            for key in RECORDS.get(name, ()):
+                if not isinstance(data, dict) or not isinstance(data.get(key), list):
+                    checks.append(iter([(key, "expected list", "the file has no such list")]))
+                    continue
+                checks.append(id_problems(data, key, complete and name in CATALOG))
+                if name in CATALOG:
+                    counts[key] = len(data[key])
+                if key == "questions":
+                    checks.append(stop_problems(data[key], complete))
+                if key == "attacks":
+                    attack_ids = set(text_ids(data[key]))
+                    checks.append(domain_problems(data[key], schema))
+                    checks.append(severity_problems(data[key], complete))
+                if attack_ids is not None:
+                    checks.append(reference_problems(data, key, attack_ids))
+            if name == "cvss" and not any(schema_problems(data, schema)):
+                checks.append(cvss_problems(data))
+            checks.append(text_problems(data))  # last, because it fails if the rules are broken
+            for check in checks:
+                problems += [(path.name, *problem) for problem in capped(check)]
+        except (ValueError, RecursionError) as error:
+            problems.append((path.name, "file", "readable", str(error)))
+    if recorded and not problems:
+        try:
+            problems += hash_problems()
+        except (OSError, ValueError) as error:
+            problems.append(("shipped.py", "file", "readable", str(error)))
+    return problems, counts
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--catalog", type=Path, default=Path("catalog"), metavar="DIR")
+    parser.add_argument("--content", action="store_true",
+                        help="do not check what ships. sync-assets uses this before it records the "
+                             "SHA-256 of each shared file")
+    parser.add_argument("--generic", action="store_true",
+                        help="for a catalog of your own: do not look for lost records, check the "
+                             "other shared files, or compare an installed copy with its originals")
+    options = parser.parse_args()
+    problems, counts = validate(options.catalog, not options.generic,
+                                not options.generic and not options.content)
+    for problem in problems:
+        print(": ".join(shown(part, 300) for part in problem), file=sys.stderr)
+    if problems:
+        sys.exit(f"{len(problems)} problem(s) found")
+    print("Catalog is valid:", ", ".join(f"{counts[key]} {key}" for key in sorted(counts)))
+
+
+if __name__ == "__main__":
+    main()

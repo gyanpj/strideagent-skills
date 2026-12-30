@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Everything of a threat model, checked, with scores, IDs, and labels. The report reads only this file",
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+    "number": {"type": "integer", "minimum": 1},
+    "numbers": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "evidence": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "quote", "compared"], "properties": {
+        "attack_id": {"type": "string"}, "source": {"type": "string"}, "path": {"type": "string"}, "start": {"type": "integer"}, "end": {"type": "integer"},
+        "section": {"type": "string"}, "quote": {"type": "string"}, "compared": {"type": "boolean", "description": "false for a PDF, Office, or image file, whose quote was not compared"}}}},
+    "text": {"type": "string"},
+    "texts": {"type": "array", "items": {"type": "string"}},
+    "attacks": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{0,9}-[0-9]{2,3}$"}},
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "count": {"type": "integer", "minimum": 0},
+    "fact": {"type": "object", "additionalProperties": false, "required": ["text", "basis"], "properties": {"text": {"type": "string"}, "basis": {"type": "string"}}},
+    "level": {"enum": ["Critical", "High", "Medium", "Low", "None", "Informational"]},
+    "gap": {"enum": ["transport", "authentication", "authorization", "encryption", "key_location", "siem"]},
+    "status": {"enum": ["confirmed", "needs confirmation", "design-level"]},
+    "confidence": {"enum": ["high", "medium", "low"]},
+    "version": {"type": "object", "additionalProperties": false, "required": ["version", "sha256"], "properties": {
+      "version": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}
+  },
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "program_version", "model_evidence", "attacks", "skipped", "retired", "target_sha256", "model_sha256", "findings_sha256", "catalog", "question_bank", "labels", "reasons", "scope", "model", "gaps", "threats",
+    "informational", "other_results", "questions", "assumptions", "main_assumptions", "domains", "draft", "counts", "last_threat_number"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1}, "program_version": {"type": "string"}, "target_sha256": {"$ref": "#/$defs/hash"}, "model_sha256": {"$ref": "#/$defs/hash"},
+    "findings_sha256": {"$ref": "#/$defs/hash"}, "answers_sha256": {"$ref": "#/$defs/hash"}, "catalog": {"$ref": "#/$defs/version"}, "question_bank": {"$ref": "#/$defs/version"},
+    "labels": {"type": "array", "minItems": 1, "items": {"enum": ["Partial", "Preliminary", "Complete"]}},
+    "reasons": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["label", "reason"], "properties": {
+      "label": {"enum": ["Partial", "Preliminary"]}, "reason": {"type": "string"}}}},
+    "scope": {"type": "object", "additionalProperties": false, "required": ["name", "code", "level", "level_reason", "point_of_view", "high_level", "sources", "parts", "data_types", "users", "connections"], "properties": {
+      "level_reason": {"$ref": "#/$defs/fact"}, "cannot_break_down": {"$ref": "#/$defs/fact"},
+      "connections": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["from", "to", "basis"], "properties": {
+        "from": {"type": "string"}, "to": {"type": "string"}, "basis": {"type": "string"}}}},
+      "name": {"type": "string"}, "code": {"type": "string"}, "level": {"type": "integer"}, "point_of_view": {"enum": ["provider", "customer"]}, "high_level": {"type": "boolean"},
+      "sources": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "kind"], "properties": {"id": {"type": "string"}, "kind": {"type": "string"}}}},
+      "parts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "archetypes", "platforms", "services", "basis"], "properties": {
+        "basis": {"type": "string"},
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "archetypes": {"$ref": "#/$defs/texts"}, "platforms": {"$ref": "#/$defs/texts"}, "services": {"$ref": "#/$defs/texts"}}}},
+      "data_types": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "kind", "basis"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "kind": {"type": "string"}, "basis": {"type": "string"}}}},
+      "users": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "name", "basis"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "basis": {"type": "string"}}}}}},
+    "model": {"$ref": "model.schema.json"},
+    "model_evidence": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["source", "path", "quote", "compared"], "properties": {
+      "component": {"$ref": "#/$defs/id"}, "flow": {"$ref": "#/$defs/number"}, "source": {"type": "string"}, "path": {"type": "string"},
+      "start": {"type": "integer"}, "end": {"type": "integer"}, "section": {"type": "string"}, "quote": {"type": "string"}, "compared": {"type": "boolean"}}}},
+    "attacks": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "title"], "properties": {"id": {"type": "string"}, "title": {"type": "string"}}}},
+    "skipped": {"type": "object", "additionalProperties": false, "required": ["total", "reasons", "listed"], "properties": {"total": {"$ref": "#/$defs/count"},
+      "reasons": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["reason", "count"], "properties": {"reason": {"type": "string"}, "count": {"$ref": "#/$defs/count"}}}},
+      "listed": {"type": "array", "maxItems": 200, "items": {"type": "object", "additionalProperties": false, "required": ["source", "path", "reason"], "properties": {
+        "source": {"type": "string"}, "path": {"type": "string"}, "reason": {"type": "string"}, "folder": {"type": "boolean"}, "path_changed": {"type": "boolean"}}}}}},
+    "retired": {"type": "array", "description": "Threats of earlier runs that this run did not find, or did not check. One that returns gets its old ID", "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "part", "attack_id", "component"], "properties": {
+        "key": {"type": "string"}, "id": {"type": "string"}, "part": {"$ref": "#/$defs/id"}, "attack_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{0,9}-[0-9]{2,3}$"}, "component": {"$ref": "#/$defs/id"}}}},
+    "gaps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["gap", "problem", "threats"], "properties": {
+      "flow": {"$ref": "#/$defs/number"}, "component": {"$ref": "#/$defs/id"}, "gap": {"$ref": "#/$defs/gap"}, "problem": {"type": "string"}, "threats": {"$ref": "#/$defs/texts"}}}},
+    "threats": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": [
+        "id", "part", "component", "attacker", "title", "description", "impact", "mitigation", "stride", "status", "confidence", "affected", "fix_owner",
+        "attack_ids", "flows", "boundaries", "data_types", "gaps", "level", "temporary_level", "score", "rating", "vector", "metric_groups", "cr_assumed",
+        "people_can_be_harmed", "needs_safety_review", "evidence", "searched", "conditions", "reasons", "also_found"], "properties": {
+      "key": {"type": "string"}, "first_attack": {"type": "string"}, "main_component": {"$ref": "#/$defs/id"}, "id": {"type": "string"}, "part": {"$ref": "#/$defs/id"}, "component": {"$ref": "#/$defs/id"}, "attacker": {"$ref": "#/$defs/text"}, "title": {"$ref": "#/$defs/text"},
+      "description": {"$ref": "#/$defs/text"}, "impact": {"$ref": "#/$defs/text"}, "mitigation": {"$ref": "#/$defs/text"}, "stride": {"$ref": "#/$defs/text"},
+      "status": {"$ref": "#/$defs/status"}, "confidence": {"$ref": "#/$defs/confidence"}, "affected": {"$ref": "#/$defs/text"}, "fix_owner": {"$ref": "#/$defs/text"},
+      "attack_ids": {"$ref": "#/$defs/attacks"}, "flows": {"$ref": "#/$defs/numbers"}, "boundaries": {"$ref": "#/$defs/texts"}, "data_types": {"$ref": "#/$defs/texts"},
+      "gaps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["gap"], "properties": {
+        "flow": {"$ref": "#/$defs/number"}, "component": {"$ref": "#/$defs/id"}, "gap": {"$ref": "#/$defs/gap"}}}},
+      "level": {"$ref": "#/$defs/level"}, "temporary_level": {"type": "boolean"}, "score": {"type": "number", "minimum": 0}, "rating": {"$ref": "#/$defs/level"},
+      "vector": {"type": "string"}, "metric_groups": {"type": "string"}, "cr_assumed": {"type": "boolean"}, "people_can_be_harmed": {"type": "boolean"}, "needs_safety_review": {"type": "boolean"},
+      "evidence": {"$ref": "#/$defs/evidence"}, "searched": {"$ref": "#/$defs/texts"}, "conditions": {"$ref": "#/$defs/texts"},
+      "reasons": {"$ref": "#/$defs/texts"}, "other_party_action": {"$ref": "#/$defs/text"},
+      "also_found": {"type": "array", "description": "The other findings that were merged into this threat", "items": {"type": "object", "additionalProperties": false, "required": [
+          "attacker", "title", "description", "impact", "mitigation", "stride", "status", "confidence", "affected", "fix_owner", "vector", "attack_ids", "evidence", "searched", "conditions", "reasons"], "properties": {
+        "reasons": {"$ref": "#/$defs/texts"}, "other_party_action": {"$ref": "#/$defs/text"},
+        "component": {"$ref": "#/$defs/id"}, "score": {"type": "number", "minimum": 0}, "level": {"$ref": "#/$defs/level"},
+        "attacker": {"$ref": "#/$defs/text"}, "title": {"$ref": "#/$defs/text"}, "description": {"$ref": "#/$defs/text"}, "impact": {"$ref": "#/$defs/text"}, "mitigation": {"$ref": "#/$defs/text"},
+        "stride": {"$ref": "#/$defs/text"}, "status": {"$ref": "#/$defs/status"}, "confidence": {"$ref": "#/$defs/confidence"}, "affected": {"$ref": "#/$defs/text"}, "fix_owner": {"$ref": "#/$defs/text"},
+        "vector": {"type": "string"}, "attack_ids": {"$ref": "#/$defs/texts"}, "evidence": {"$ref": "#/$defs/evidence"}, "searched": {"$ref": "#/$defs/texts"}, "conditions": {"$ref": "#/$defs/texts"}}}}}}},
+    "informational": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["part", "attack_id", "title", "owner", "assumption"], "properties": {
+      "part": {"type": "string"}, "attack_id": {"type": "string"}, "title": {"type": "string"}, "owner": {"$ref": "#/$defs/text"}, "assumption": {"$ref": "#/$defs/text"},
+      "reason": {"$ref": "#/$defs/text"}, "conditions": {"$ref": "#/$defs/texts"}, "searched": {"$ref": "#/$defs/texts"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "other_results": {"type": "array", "description": "Mitigated, not applicable, and not assessed. Equal results of a part are one record", "items": {
+      "type": "object", "additionalProperties": false, "required": ["part", "result", "attack_ids"], "properties": {
+        "part": {"type": "string"}, "result": {"enum": ["mitigated", "not applicable", "not assessed"]}, "attack_ids": {"$ref": "#/$defs/texts"},
+        "reason": {"$ref": "#/$defs/text"}, "conditions": {"$ref": "#/$defs/texts"}, "searched": {"$ref": "#/$defs/texts"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "questions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "question", "state", "text", "must_be_answered"], "properties": {
+      "id": {"type": "string"}, "question": {"type": "string"}, "state": {"enum": ["answered", "dropped", "unanswered"]},
+      "text": {"type": "string", "description": "The answer, why it was dropped, or what counts if nobody knows"},
+      "must_be_answered": {"type": "boolean"}, "basis": {"type": "string"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "assumptions": {"$ref": "#/$defs/texts"}, "main_assumptions": {"$ref": "#/$defs/count"},
+    "domains": {"type": "array", "minItems": 16, "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["domain", "result", "reason", "attacks", "threats"], "properties": {
+      "domain": {"type": "string"}, "result": {"enum": ["finding", "not assessed", "mitigated", "not applicable"]}, "reason": {"$ref": "#/$defs/text"},
+      "attacks": {"type": "object", "additionalProperties": false, "required": ["threat", "mitigated", "informational", "not applicable", "not assessed"], "properties": {
+        "threat": {"$ref": "#/$defs/count"}, "mitigated": {"$ref": "#/$defs/count"}, "informational": {"$ref": "#/$defs/count"}, "not applicable": {"$ref": "#/$defs/count"}, "not assessed": {"$ref": "#/$defs/count"}}},
+      "threats": {"$ref": "#/$defs/texts"}}}},
+    "draft": {"type": "object", "additionalProperties": false, "required": ["archetypes", "attacks", "severity_ratings", "temporary_levels"], "properties": {
+      "archetypes": {"$ref": "#/$defs/texts"}, "attacks": {"$ref": "#/$defs/texts"}, "severity_ratings": {"$ref": "#/$defs/texts"}, "temporary_levels": {"$ref": "#/$defs/texts"}}},
+    "counts": {"type": "object", "additionalProperties": false, "required": ["Critical", "High", "Medium", "Low", "None", "Informational", "temporary_levels", "informational_items", "quotes_not_compared", "skipped_files"], "properties": {
+      "Critical": {"$ref": "#/$defs/count"}, "High": {"$ref": "#/$defs/count"}, "Medium": {"$ref": "#/$defs/count"}, "Low": {"$ref": "#/$defs/count"}, "None": {"$ref": "#/$defs/count"}, "Informational": {"$ref": "#/$defs/count"},
+      "temporary_levels": {"$ref": "#/$defs/count"}, "repeats": {"$ref": "#/$defs/count"}, "informational_items": {"$ref": "#/$defs/count"}, "quotes_not_compared": {"$ref": "#/$defs/count"}, "skipped_files": {"$ref": "#/$defs/count"}}},
+    "last_threat_number": {"$ref": "#/$defs/count"}
+  }
+}

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Copy the shared files into the skill's references/ and assets/ folders. Deletes nothing."""
+import argparse
+import os
+import secrets
+import subprocess
+import sys
+from pathlib import Path
+
+from common import HASHES, inspect_plugin, locked, open_folder, prepare, shown
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def write_atomic(name, content):
+    """Replace one file below ROOT, inside a folder that was opened without following links.
+
+    If this fails, the temporary file stays. Another process could put its own file at that name at
+    any moment, and no system call deletes a name only if it still belongs to a given file.
+    """
+    with open_folder(ROOT, os.path.dirname(name), create=True) as parent:
+        temporary = f".sync-{secrets.token_hex(8)}"
+        handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=parent)
+        try:
+            with os.fdopen(handle, "wb") as stream:  # stays open, so its inode is not reused
+                stream.write(content)
+                stream.flush()
+                os.fchmod(handle, 0o644)
+                if not os.path.samestat(os.fstat(handle), os.stat(temporary, dir_fd=parent,
+                                                                  follow_symlinks=False)):
+                    raise ValueError("something else replaced the temporary file")
+                os.replace(temporary, os.path.basename(name), src_dir_fd=parent, dst_dir_fd=parent)
+        except BaseException:
+            print(f"sync-assets: stopped while writing. If {os.path.dirname(name)}/{temporary} "
+                  "exists, inspect it before you move or delete it", file=sys.stderr)
+            raise
+
+
+def sync(check):
+    """Compare, and repair unless check is set or something extra is present.
+
+    The shipped scripts trust every file whose SHA-256 is recorded. So before a new one is, the
+    validator must accept the content. Returns (kind, name) for each difference found.
+    """
+    content, differences = inspect_plugin(ROOT)
+    if differences and not check and "extra" not in dict(differences):
+        if f"plugin/{HASHES}" in dict(map(reversed, differences)) and subprocess.run(
+                [sys.executable, "-B", ROOT / "scripts/validate-catalog", "--content", "--catalog",
+                 ROOT / "catalog"], stdout=subprocess.DEVNULL).returncode:
+            raise ValueError("nothing was written, because scripts/validate-catalog does not "
+                             "accept the shared files")
+        for _, name in differences:
+            write_atomic(name, content[name])
+        if inspect_plugin(ROOT)[1]:
+            raise ValueError("the copies were changed by something else. Inspect them, then run "
+                             "this again")
+    return differences
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true",
+                        help="write nothing; exit 1 if a file is missing, changed, or extra")
+    check = parser.parse_args().check
+    prepare()
+    try:
+        with locked(ROOT / "scripts" / "sync-assets", shared=check):
+            differences = sync(check)
+    except (OSError, ValueError) as error:
+        sys.exit(f"sync-assets: {shown(error)}")
+    for kind, name in differences:
+        print(f"{kind}: {shown(name)}")
+    print(f"{len(differences)} difference(s)")
+    if "extra" in dict(differences):
+        sys.exit("sync-assets: nothing was written. Inspect each extra item, then move or delete "
+                 "it yourself, or list it in scripts/common.py. This script cannot tell where an "
+                 "item came from. One named .sync-* may be from a stopped run, or may be yours")
+    if check and differences:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,5319 @@
+{
+  "format_version": 1,
+  "question_bank_version": "0.2.0",
+  "id_digests": {
+    "questions": "298:42a7434d4c1e698ce6a72a3c54f460299cd5dc5839072be86353055380c4b96c"
+  },
+  "questions": [
+    {
+      "id": "CORE-01",
+      "question": "What does the system do, and what are its most important use cases?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "must_be_answered": true,
+      "where_to_look": "PRD, product pages, README",
+      "attacks": [],
+      "can_be_inferred": "Partly",
+      "infer_from": "README, route names, screen text, and data model",
+      "if_nobody_knows": "Stop and ask: the threat model cannot start without this",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-02",
+      "question": "Which use cases would cause the most harm if misused, changed, or stopped?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "PRD, business impact notes",
+      "attacks": [
+        "INPUT-16"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Use cases that move money, change access, expose sensitive data, or control equipment",
+      "if_nobody_knows": "Treat every use case that touches money, sensitive data, or safety as critical",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-03",
+      "question": "Which components, repositories, and environments are in scope, and who owns each one?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "HLD, repository list, deployment diagram",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Repositories, deployment files, and code owners",
+      "if_nobody_knows": "List what was reviewed and label the rest out of scope",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-04",
+      "question": "Where does each part run: customer site, cloud account, managed service, or vendor-hosted?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "Deployment diagram, infrastructure code, install guide",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Infrastructure code, package type, and service endpoints",
+      "if_nobody_knows": "Assume the environment found in deployment files",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-77",
+      "question": "Which managed services are used, such as databases, queues, Kubernetes, and identity?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": false,
+      "where_to_look": "Infrastructure code, HLD",
+      "attacks": [
+        "CONF-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Resource types in infrastructure code",
+      "if_nobody_knows": "Treat each service found in code as managed until shown otherwise",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-78",
+      "question": "For each managed or vendor-run part, who patches, configures, backs up, and monitors it?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": false,
+      "where_to_look": "Shared responsibility notes, contracts",
+      "attacks": [
+        "CONF-01",
+        "AVAIL-08"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Provider's standard responsibility split for that service type",
+      "if_nobody_knows": "Record as an informational item with an owner",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-79",
+      "question": "Which parts rely on another team's controls, and what are those controls assumed to do?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": false,
+      "where_to_look": "HLD, service dependencies",
+      "attacks": [
+        "EXPO-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Calls to services outside the reviewed repositories",
+      "if_nobody_knows": "List each control as unverified",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-06",
+      "question": "What types of sensitive data does the system collect, create, store, or pass on?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": true,
+      "where_to_look": "Schemas, API models, event schemas, PRD",
+      "attacks": [
+        "DATA-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Field names, schemas, and use cases, such as patient, card, email, or location",
+      "if_nobody_knows": "Assume PII is present wherever user data is handled",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-07",
+      "question": "Where is each sensitive data type stored, including caches, logs, backups, and analytics copies?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": true,
+      "where_to_look": "LLD, database and storage config",
+      "attacks": [
+        "DATA-01",
+        "REST-03"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Every store, cache, log, and export the data flows reach",
+      "if_nobody_knows": "Assume copies exist in logs and backups",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-08",
+      "question": "Is production data used in test, analytics, or training environments, and is it masked?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Data copy jobs, test fixtures",
+      "attacks": [
+        "DATA-02"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Database copy jobs and test config pointing at production",
+      "if_nobody_knows": "Assume real data is used unmasked",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-09",
+      "question": "How long is each data type kept, and how is it deleted from every copy, including backups?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Lifecycle rules, delete code, retention policy",
+      "attacks": [
+        "DATA-03"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Lifecycle rules and delete code; none found suggests data is kept",
+      "if_nobody_knows": "Assume data is never fully deleted",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-10",
+      "question": "Which third parties receive sensitive data, which fields, and what was agreed?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Outbound integrations, SDK calls, contracts",
+      "attacks": [
+        "DATA-05",
+        "AUTHN-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Outbound calls and the fields sent; the agreement itself cannot be inferred",
+      "if_nobody_knows": "Record as an assumption and list the fields sent in code",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-12",
+      "question": "Who uses the system: customers, admins, support, operators, partners, services, and AI agents?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": true,
+      "where_to_look": "PRD, role definitions, HLD",
+      "attacks": [
+        "EXPO-03",
+        "EXPO-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Roles in code, login paths, admin routes, and API clients",
+      "if_nobody_knows": "Assume every user type in the entry path table exists",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-13",
+      "question": "What is every way in for each user type, including separate admin, support, and agent paths?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": true,
+      "where_to_look": "Routes, listeners, ingress config, HLD",
+      "attacks": [
+        "EXPO-03",
+        "AUTHN-25"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Every route, listener, console, queue, and tool server",
+      "if_nobody_knows": "Treat every listener found as reachable by its widest audience",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-14",
+      "question": "Which endpoints, ports, and services can be reached from the internet?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": true,
+      "where_to_look": "Infrastructure code, load balancer, ingress, firewall config",
+      "attacks": [
+        "EXPO-01",
+        "NET-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Public load balancers, ingress rules, DNS, and address ranges",
+      "if_nobody_knows": "Assume internet-facing",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-15",
+      "question": "Are any storage buckets, databases, or snapshots public or shared outside the account?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Storage and database policies",
+      "attacks": [
+        "EXPO-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Bucket, database, and snapshot policies",
+      "if_nobody_knows": "Assume possible until the config is seen",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-16",
+      "question": "What standing access do employees have to production, and who reviews it?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Access policies, role assignments",
+      "attacks": [
+        "EXPO-07",
+        "AUTHN-24"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Role assignments and group names in access policies",
+      "if_nobody_knows": "Assume broad standing access",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-17",
+      "question": "How does each user type prove its identity, and where is that check enforced?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Auth middleware, identity provider config",
+      "attacks": [
+        "AUTHN-11",
+        "AUTHN-13",
+        "AUTHN-03"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Auth middleware, identity provider settings, and login routes",
+      "if_nobody_knows": "Treat the path as unauthenticated until a check is found",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-18",
+      "question": "Which endpoints, jobs, or functions can be used without authentication, and is that intended?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Route definitions, auth allowlists",
+      "attacks": [
+        "AUTHN-13"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Routes with no auth check in code",
+      "if_nobody_knows": "List every route with no check as a finding to confirm",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-19",
+      "question": "How are tokens validated: signature, algorithm, issuer, audience, and expiry?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Token library settings and validation code",
+      "attacks": [
+        "AUTHN-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume validation is incomplete",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-20",
+      "question": "How do services prove their identity to each other?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Service clients, mesh policy, identity config",
+      "attacks": [
+        "AUTHN-20",
+        "AUTHN-21"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Client code, mesh policy, and credentials used between services",
+      "if_nobody_knows": "Assume services trust the network",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-21",
+      "question": "Are any default, shared, or long-lived credentials used by people or services?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Config, seed data, secrets inventory",
+      "attacks": [
+        "AUTHN-04",
+        "AUTHN-21"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Keys in config with no expiry or shared by several services",
+      "if_nobody_knows": "Assume long-lived credentials exist",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-22",
+      "question": "How are access, keys, tokens, and sessions revoked when someone leaves or a key leaks?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Revocation code, offboarding runbook",
+      "attacks": [
+        "AUTHN-24",
+        "AUTHN-12",
+        "KEY-08"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Whether revoke functions and expiry exist; the staff process cannot be inferred",
+      "if_nobody_knows": "Assume access cannot be revoked quickly",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-80",
+      "question": "How does password reset work: who can start it, how is the user checked, and how is the link or code sent?",
+      "question_set": "Core (every target)",
+      "ask_when": "If the system manages passwords",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Reset code, email and SMS templates",
+      "attacks": [
+        "AUTHN-16",
+        "AUTHN-29"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Reset routes, tokens, and message templates",
+      "if_nobody_knows": "Assume reset is weaker than login",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-81",
+      "question": "Are reset links and codes random, single-use, short-lived, and tied to one account?",
+      "question_set": "Core (every target)",
+      "ask_when": "If the system manages passwords",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Reset token creation and checking",
+      "attacks": [
+        "AUTHN-16",
+        "KEY-10"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Token length, expiry, and use checks in code",
+      "if_nobody_knows": "Assume they can be reused",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-82",
+      "question": "Is the web address in the reset link fixed, or can the request change it?",
+      "question_set": "Core (every target)",
+      "ask_when": "If the system manages passwords",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Link-building code",
+      "attacks": [
+        "AUTHN-29"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Whether the link uses request headers",
+      "if_nobody_knows": "Assume the request can change it",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-83",
+      "question": "Does changing a password, email, phone, or MFA device need the current password or a fresh login?",
+      "question_set": "Core (every target)",
+      "ask_when": "If the system manages passwords",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Account settings handlers",
+      "attacks": [
+        "AUTHN-28"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Checks in account settings handlers",
+      "if_nobody_knows": "Assume an open session is enough",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-84",
+      "question": "After a reset or change, are other sessions and tokens ended, and is the user told?",
+      "question_set": "Core (every target)",
+      "ask_when": "If the system manages passwords",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Session code, notification code",
+      "attacks": [
+        "AUTHN-12",
+        "AUTHN-28"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Session clearing after a password change",
+      "if_nobody_knows": "Assume old sessions stay active",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-85",
+      "question": "Are reset and change requests rate-limited, and do they reveal whether an account exists?",
+      "question_set": "Core (every target)",
+      "ask_when": "If the system manages passwords",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Rate limits, reset responses",
+      "attacks": [
+        "AUTHN-07",
+        "AUTHN-16"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no limits",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-86",
+      "question": "Can support or an administrator reset someone's password, and how is that checked and logged?",
+      "question_set": "Core (every target)",
+      "ask_when": "If the system manages passwords",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Admin tools, support procedures",
+      "attacks": [
+        "SUPP-05",
+        "AUTHN-16"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume weak checks",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-23",
+      "question": "Where is authorization enforced, and what is checked: role, ownership, tenant, or all three?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Authorization middleware, policy files, data queries",
+      "attacks": [
+        "AUTHZ-01",
+        "AUTHZ-03",
+        "AUTHZ-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Checks found in middleware, handlers, and queries",
+      "if_nobody_knows": "Assume only login is checked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-24",
+      "question": "Which roles and permissions exist, and which are administrator-level?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Role definitions, identity policies",
+      "attacks": [
+        "AUTHZ-04",
+        "AUTHZ-03"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Role names and the actions each role can call",
+      "if_nobody_knows": "Treat undocumented roles as over-privileged",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-25",
+      "question": "When one service calls another, does the original user's identity and permission travel with the call?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Service clients, request headers, token exchange",
+      "attacks": [
+        "AUTHZ-02",
+        "AUTHZ-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Headers and tokens passed between service clients",
+      "if_nobody_knows": "Assume the user context is lost",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-26",
+      "question": "What happens when an authorization or policy check fails or times out?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Exception handling around policy calls",
+      "attacks": [
+        "AUTHZ-16"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Error handling around auth and policy calls",
+      "if_nobody_knows": "Assume it fails open",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-27",
+      "question": "Is the system multi-tenant, and what separates tenants: account, database, schema, or row?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": true,
+      "where_to_look": "HLD, data model",
+      "attacks": [
+        "TENANT-02",
+        "TENANT-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Tenant, organization, or account fields in the data model",
+      "if_nobody_knows": "Assume shared storage with row-level separation",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-28",
+      "question": "Where does the tenant ID come from on each request, and is it checked on every query?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "Handlers, data access layer",
+      "attacks": [
+        "TENANT-01",
+        "TENANT-02",
+        "AUTHN-19"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it comes from the request",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-29",
+      "question": "Do tenants share encryption keys, caches, queues, or compute?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "KMS config, cache keys, topic design",
+      "attacks": [
+        "TENANT-09"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Cache keys, topic names, and key identifiers",
+      "if_nobody_knows": "Assume all of these are shared",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-30",
+      "question": "Is each data store, snapshot, and backup encrypted, and at which layer: disk, database, or application?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": true,
+      "where_to_look": "Storage, database, and backup config",
+      "attacks": [
+        "REST-01",
+        "REST-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Storage settings and provider defaults for that service",
+      "if_nobody_knows": "Mark encryption as unknown and raise a gap",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-31",
+      "question": "Which ciphers, modes, and key sizes protect stored data, and how are nonces created?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Encryption code and library calls",
+      "attacks": [
+        "REST-05",
+        "REST-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume weak settings are possible",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-32",
+      "question": "Are data keys wrapped with RSA or elliptic-curve keys, and is there a plan to replace them?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "KMS config, crypto code",
+      "attacks": [
+        "REST-07"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Key type used in encryption and KMS calls",
+      "if_nobody_knows": "Assume RSA or ECC wrapping with no plan",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-33",
+      "question": "How would the system notice that stored data had been changed without permission?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Integrity checks, signatures, audit tables",
+      "attacks": [
+        "REST-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume changes go unnoticed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-34",
+      "question": "For every flow, is traffic protected by TLS, mTLS, or nothing, including internal traffic?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": true,
+      "where_to_look": "Listeners, client URLs, mesh policy",
+      "attacks": [
+        "TLS-01",
+        "TLS-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "URL schemes, ports, and mesh mode",
+      "if_nobody_knows": "Mark as clear text until shown otherwise",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-35",
+      "question": "Which TLS versions, ciphers, and key exchange groups are allowed on each endpoint?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "TLS policies, server config",
+      "attacks": [
+        "TLS-02",
+        "TLS-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume old versions are allowed and no post-quantum support",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-36",
+      "question": "Do all clients check certificates fully, or is verification turned off anywhere?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "HTTP and database client settings",
+      "attacks": [
+        "TLS-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Search code for disabled verification and report the result",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-37",
+      "question": "Is there an inventory of certificates and a plan to replace RSA and ECC signatures?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Certificate manager, crypto inventory",
+      "attacks": [
+        "TLS-07"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Certificate types in config; the plan cannot be inferred",
+      "if_nobody_knows": "Assume no inventory or plan",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-38",
+      "question": "Where is each password, API key, token, and private key stored, and which component uses it?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": true,
+      "where_to_look": "Secrets manager config, manifests, environment files",
+      "attacks": [
+        "KEY-01",
+        "KEY-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Where code reads each secret from",
+      "if_nobody_knows": "Assume some secrets sit in config",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-39",
+      "question": "Has any secret ever been committed to source code or its history?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Repository history, secret scan results",
+      "attacks": [
+        "KEY-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Report as not checked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-40",
+      "question": "How often are keys and secrets rotated, and has revocation been tested?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "KMS and vault settings, runbooks",
+      "attacks": [
+        "KEY-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no rotation",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-41",
+      "question": "Who and what can use, manage, or delete each encryption key?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Key policies and grants",
+      "attacks": [
+        "KEY-07",
+        "KEY-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume access is broader than needed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-42",
+      "question": "How are tokens, IDs, and keys generated, and is the random source secure?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Token and key generation code",
+      "attacks": [
+        "KEY-10"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Search code for weak random functions",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-43",
+      "question": "How is the network divided, and what can each part reach?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "9. Network security",
+      "needed_before_start": true,
+      "where_to_look": "Network diagrams, subnets, security groups",
+      "attacks": [
+        "NET-01",
+        "NET-05"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Subnets, security groups, and network policies",
+      "if_nobody_knows": "Assume a flat network",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-44",
+      "question": "What outbound connections are allowed from each component?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "9. Network security",
+      "needed_before_start": false,
+      "where_to_look": "Egress rules, proxy config",
+      "attacks": [
+        "NET-08"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Egress rules, or their absence",
+      "if_nobody_knows": "Assume unrestricted outbound access",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-45",
+      "question": "Is there intrusion detection or flow logging, and who watches it?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "9. Network security",
+      "needed_before_start": false,
+      "where_to_look": "Flow log and detection config",
+      "attacks": [
+        "NET-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume none",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-46",
+      "question": "Where does input from users, partners, files, or other systems enter, and how is it validated?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": true,
+      "where_to_look": "Handlers, parsers, schema definitions",
+      "attacks": [
+        "INPUT-01",
+        "INPUT-02",
+        "INPUT-18",
+        "INPUT-23"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Every handler, consumer, and file reader",
+      "if_nobody_knows": "Treat all input as unvalidated",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-47",
+      "question": "Does any code build queries, shell commands, templates, file paths, or URLs from input?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Database, shell, file, and HTTP client calls",
+      "attacks": [
+        "INPUT-01",
+        "INPUT-02",
+        "INPUT-08",
+        "INPUT-11",
+        "INPUT-18"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Search code and list every location",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-48",
+      "question": "Which data formats are parsed or deserialized, and with which libraries?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Parser and deserialization calls",
+      "attacks": [
+        "INPUT-03",
+        "INPUT-19"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume unsafe defaults",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-49",
+      "question": "Are responses from third-party APIs checked before they are used?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Third-party clients",
+      "attacks": [
+        "INPUT-23"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they are trusted",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-87",
+      "question": "Where can files enter or leave: upload, import, attachment, download, export, report, or backup?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": true,
+      "where_to_look": "Routes, PRD, storage config",
+      "attacks": [
+        "INPUT-04",
+        "AUTHZ-20"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "File handlers, storage clients, and export features",
+      "if_nobody_knows": "List every file handler found in code",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-88",
+      "question": "Which file types and sizes are accepted, and is the real content checked, not just the name?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Upload handlers",
+      "attacks": [
+        "INPUT-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Upload checks and size limits",
+      "if_nobody_knows": "Assume any file is accepted",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-89",
+      "question": "Are files scanned for malware before anyone else can open them?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Scan step, sharing flow",
+      "attacks": [
+        "INPUT-27"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Whether any scan step sits between upload and sharing",
+      "if_nobody_knows": "Assume no scan",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-90",
+      "question": "Where are uploaded files stored, can they run as code, and who can reach the storage directly?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Storage paths and policies",
+      "attacks": [
+        "INPUT-04",
+        "EXPO-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Storage location and access policy",
+      "if_nobody_knows": "Assume storage can be reached directly",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-91",
+      "question": "How are archives, images, and documents unpacked or converted, and what limits apply?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "File processing code",
+      "attacks": [
+        "INPUT-28",
+        "INPUT-19",
+        "INPUT-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Libraries used to unpack or convert files",
+      "if_nobody_knows": "Assume no limits",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-92",
+      "question": "Can a user influence the file name or path used to save or read a file?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "File open and save calls",
+      "attacks": [
+        "INPUT-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-93",
+      "question": "For every download, is the user's right to that file checked, including shared and signed links?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": true,
+      "where_to_look": "Download handlers",
+      "attacks": [
+        "AUTHZ-20",
+        "AUTHZ-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Authorization checks in download handlers",
+      "if_nobody_knows": "Assume the link alone gives access",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-94",
+      "question": "How long do download links last, and can they be cancelled?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Signed link settings",
+      "attacks": [
+        "AUTHZ-20"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Expiry set on signed links",
+      "if_nobody_knows": "Assume they do not expire",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-95",
+      "question": "Can exported files contain formulas, hidden fields, or data the user should not see?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Export and report code",
+      "attacks": [
+        "INPUT-29",
+        "DATA-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Fields and escaping in export code",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-96",
+      "question": "Are uploads and downloads logged, and would a bulk download raise an alert?",
+      "question_set": "Core (every target)",
+      "ask_when": "If files are uploaded or downloaded",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Audit calls, alert rules",
+      "attacks": [
+        "LOG-01",
+        "LOG-06",
+        "EXPO-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it goes unnoticed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-50",
+      "question": "Which security events are logged: login, access, admin changes, and failures?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": true,
+      "where_to_look": "Audit calls, logging config",
+      "attacks": [
+        "LOG-01",
+        "LOG-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Audit calls found, compared with sensitive actions",
+      "if_nobody_knows": "Assume incomplete logging",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-51",
+      "question": "Do security logs from every component reach a SIEM, and who responds to alerts?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": true,
+      "where_to_look": "Log forwarding config, alert rules",
+      "attacks": [
+        "LOG-12",
+        "LOG-06"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Log forwarding config; who responds cannot be inferred",
+      "if_nobody_knows": "Raise a gap for each component not confirmed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-52",
+      "question": "Can the people or services being logged change or delete the logs?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Log storage permissions",
+      "attacks": [
+        "LOG-03",
+        "LOG-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-53",
+      "question": "Could logs or crash dumps contain passwords, tokens, or personal data?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Log statements, dump settings, redaction filters",
+      "attacks": [
+        "LOG-07",
+        "LOG-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they do",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-54",
+      "question": "How long can the system be down, and how much data can be lost?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": true,
+      "where_to_look": "PRD, service targets, recovery plan",
+      "attacks": [
+        "AVAIL-10",
+        "AVAIL-11"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Use case criticality, replicas, and backup schedule",
+      "if_nobody_knows": "Treat the system as business-critical",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-55",
+      "question": "What happens after a crash or restart: is work resumed safely, and do security controls load first?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Start-up code, transaction handling, readiness checks",
+      "attacks": [
+        "AVAIL-15",
+        "AVAIL-16",
+        "AVAIL-17"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Transactions, retries, start-up order, and readiness checks",
+      "if_nobody_knows": "Assume recovery is untested",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-56",
+      "question": "How are backups protected from deletion, and when was a restore last tested?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Backup policy, restore records",
+      "attacks": [
+        "AVAIL-08",
+        "AVAIL-10"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Backup policy; restore tests cannot be inferred",
+      "if_nobody_knows": "Assume backups can be deleted and restores are untested",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-57",
+      "question": "Which outside services does it depend on, and what happens when one is slow or down?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Client timeouts, fallback code",
+      "attacks": [
+        "AVAIL-11"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Outbound clients and their timeout settings",
+      "if_nobody_knows": "Assume the system fails with the dependency",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-58",
+      "question": "Which packages, images, runtimes, and operating systems are used, and are any vulnerable or end of life?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Lock files, base images, software bill of materials",
+      "attacks": [
+        "CONF-01",
+        "CONF-02",
+        "CONF-15"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Lock files and images compared with known flaws and end-of-life dates",
+      "if_nobody_knows": "Report as not checked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-59",
+      "question": "Where do dependencies come from, and are versions and hashes pinned?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Lock files, registry config",
+      "attacks": [
+        "CONF-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume public registries without pinning",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-60",
+      "question": "Is there a hardening baseline, and how is drift from it detected?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Policy as code, baseline documents",
+      "attacks": [
+        "CONF-03",
+        "CONF-05",
+        "CONF-19"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume default settings remain",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-61",
+      "question": "Are debug modes, sample accounts, or detailed errors turned off in production?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Production settings, error handlers",
+      "attacks": [
+        "CONF-04",
+        "AUTHN-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Production flags and error handlers",
+      "if_nobody_knows": "Assume they may be on",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-97",
+      "question": "How are patches and upgrades delivered, who applies them, and how fast are critical fixes installed?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": true,
+      "where_to_look": "Release process, patch records",
+      "attacks": [
+        "CONF-01",
+        "CONF-02"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Version history and release dates; actual patch speed cannot be inferred",
+      "if_nobody_knows": "Assume critical fixes are slow",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-98",
+      "question": "How is an upgrade package checked before install, and is the check the same on every path, including offline?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Installer, updater, deployment job",
+      "attacks": [
+        "CONF-13",
+        "CONF-09"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Signature checks in installer and updater",
+      "if_nobody_knows": "Assume one path skips the check",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-99",
+      "question": "Can an older, vulnerable version be installed again, on purpose or by rollback?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Version checks, rollback job",
+      "attacks": [
+        "CONF-18"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Whether version is compared before install",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-100",
+      "question": "If an upgrade fails halfway, does it roll back, and do security controls stay on?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Upgrade scripts, migration steps",
+      "attacks": [
+        "CONF-16",
+        "AVAIL-17"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Rollback and health check steps in scripts",
+      "if_nobody_knows": "Assume it fails in an unsafe state",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-101",
+      "question": "Does an upgrade keep security settings, or can it reset accounts, permissions, certificates, or firewall rules?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Upgrade scripts, default config",
+      "attacks": [
+        "CONF-17"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Defaults written by upgrade scripts",
+      "if_nobody_knows": "Assume settings can be reset",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-102",
+      "question": "During a rolling upgrade, do old and new versions run together, and are security checks the same in both?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Deployment strategy, API compatibility code",
+      "attacks": [
+        "CONF-17",
+        "AUTHZ-16"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Deployment strategy setting",
+      "if_nobody_knows": "Assume the weaker version is used",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-103",
+      "question": "Do upgrade or migration jobs run with extra rights or leave copies of data behind?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Migration scripts and accounts",
+      "attacks": [
+        "AUTHZ-04",
+        "DATA-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Account used by migration jobs",
+      "if_nobody_knows": "Assume they do",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-104",
+      "question": "What temporary access is opened for an upgrade, and is it closed afterward?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Upgrade runbook",
+      "attacks": [
+        "SUPP-04",
+        "SUPP-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it stays open",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-62",
+      "question": "How does support or operations access the system or customer data?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": true,
+      "where_to_look": "Support tools, runbooks",
+      "attacks": [
+        "SUPP-01",
+        "SUPP-02"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Support roles, tools, and impersonation code",
+      "if_nobody_knows": "Assume standing access exists",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-63",
+      "question": "Is there a break-glass account, who can use it, and does its use raise an alert?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Emergency access process",
+      "attacks": [
+        "SUPP-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume a shared account with no alert",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-64",
+      "question": "What do diagnostic bundles and support tools collect, and is it redacted?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Bundle scripts, support tool config",
+      "attacks": [
+        "SUPP-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume secrets and customer data are included",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-65",
+      "question": "How does the support desk verify a caller before resetting access?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Support procedures",
+      "attacks": [
+        "SUPP-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Record as an informational item",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-66",
+      "question": "Which operating systems and container platforms does it run on, and is anything joined to Active Directory?",
+      "question_set": "Core (every target)",
+      "ask_when": "Always",
+      "domain": "15. OS and platform security",
+      "needed_before_start": true,
+      "where_to_look": "Base images, host config, deployment diagram",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Base images, packages, and domain settings",
+      "if_nobody_knows": "Assume Linux containers and check for domain settings",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-67",
+      "question": "Which accounts do services run as, and can any gain root through sudo, setuid files, or capabilities?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Linux",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Unit files, sudoers, image build files",
+      "attacks": [
+        "LNX-01",
+        "LNX-03",
+        "LNX-04",
+        "AUTHZ-09"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Unit files, image user, and sudo rules",
+      "if_nobody_knows": "Assume services run as root",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-68",
+      "question": "How are kernels patched, and is loading unsigned kernel modules blocked?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Linux",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Patch records, kernel settings",
+      "attacks": [
+        "LNX-02",
+        "LNX-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume patching is behind",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-69",
+      "question": "How is SSH access granted, and who controls authorized keys, agent forwarding, and login modules?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Linux",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "SSH and PAM configuration",
+      "attacks": [
+        "LNX-06",
+        "LNX-08",
+        "LNX-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume keys are unmanaged",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-70",
+      "question": "Are startup locations, process tracing, and the audit service protected and monitored?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Linux",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Integrity monitoring, audit rules, ptrace settings",
+      "attacks": [
+        "LNX-10",
+        "LNX-12",
+        "LNX-13"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no monitoring",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-71",
+      "question": "Can password files, process memory, or shell history expose credentials?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Linux",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "File permissions, scripts, runbooks",
+      "attacks": [
+        "LNX-05",
+        "LNX-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-72",
+      "question": "Which accounts do services run as, and are service paths, DLL folders, and permissions locked down?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Windows",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Installer, service definitions, folder permissions",
+      "attacks": [
+        "WIN-09",
+        "WIN-10",
+        "WIN-11",
+        "AUTHZ-09"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Installer and service definitions",
+      "if_nobody_knows": "Assume service accounts are over-privileged",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-73",
+      "question": "How are LSASS, local administrator passwords, and NTLM use protected?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Windows",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Security policy, endpoint config",
+      "attacks": [
+        "WIN-01",
+        "WIN-02",
+        "WIN-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no extra protection",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-74",
+      "question": "Are application control, driver blocking, UAC, and endpoint protection enforced and tamper-proof?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Windows",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Endpoint policy",
+      "attacks": [
+        "WIN-12",
+        "WIN-13",
+        "WIN-15",
+        "WIN-16",
+        "WIN-17"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume default settings",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-75",
+      "question": "How are RDP, WinRM, and file shares restricted, and are startup locations monitored?",
+      "question_set": "Core (every target)",
+      "ask_when": "If Windows",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Firewall rules, monitoring config",
+      "attacks": [
+        "WIN-14",
+        "WIN-18"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume open inside the network",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-76",
+      "question": "How are service accounts, certificate templates, group policy, and replication rights controlled?",
+      "question_set": "Core (every target)",
+      "ask_when": "If joined to Active Directory",
+      "domain": "15. OS and platform security",
+      "needed_before_start": false,
+      "where_to_look": "Directory configuration",
+      "attacks": [
+        "WIN-04",
+        "WIN-05",
+        "WIN-06",
+        "WIN-07",
+        "WIN-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Record as assumptions owned by the directory team",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-01",
+      "question": "Do any API responses return whole objects or fields the client does not need?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Response models compared with the API spec",
+      "attacks": [
+        "DATA-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume extra fields are returned",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-02",
+      "question": "Does the app collect location, device, or tracking data, and is it linked to a person?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Analytics SDKs, telemetry calls",
+      "attacks": [
+        "DATA-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it is linked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-03",
+      "question": "What is the full list of API routes and versions, and does it match the published spec?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": true,
+      "where_to_look": "Route definitions, API spec",
+      "attacks": [
+        "EXPO-02",
+        "EXPO-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Route list from code compared with the spec",
+      "if_nobody_knows": "Build the list from code and mark differences",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-04",
+      "question": "Which websites may call the APIs from a browser, and are credentials allowed?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "CORS configuration",
+      "attacks": [
+        "EXPO-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "CORS settings",
+      "if_nobody_knows": "Assume the policy is too open",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-05",
+      "question": "Do any DNS records point to resources that no longer exist?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "DNS zone compared with live resources",
+      "attacks": [
+        "EXPO-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Report as not checked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-06",
+      "question": "Are admin pages and APIs on a separate path from customer pages?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Routes, ingress rules",
+      "attacks": [
+        "EXPO-03",
+        "AUTHZ-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they share one path",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-07",
+      "question": "Which login methods are supported: password, single sign-on, social login, passkey, or API key?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Identity config, login code",
+      "attacks": [
+        "AUTHN-14",
+        "AUTHN-17",
+        "AUTHN-18"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Login routes and identity provider settings",
+      "if_nobody_knows": "Assume password login exists",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-08",
+      "question": "What limits password guessing, reused passwords, and account discovery?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Rate limits, login and signup responses",
+      "attacks": [
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHN-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no limits",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-09",
+      "question": "How are passwords stored?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Password hashing code",
+      "attacks": [
+        "AUTHN-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Hashing function in code",
+      "if_nobody_knows": "Assume a fast hash",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-10",
+      "question": "Who must use MFA, which methods are allowed, and what are the fallbacks?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Identity provider policy",
+      "attacks": [
+        "AUTHN-14",
+        "AUTHN-15",
+        "AUTHN-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume MFA is optional",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-11",
+      "question": "Can an account be recovered another way, such as security questions, backup codes, or a support call?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Recovery code, support procedures",
+      "attacks": [
+        "AUTHN-16",
+        "SUPP-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume weaker than login",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-12",
+      "question": "How are sessions created, stored, refreshed, and ended?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Session code, cookie settings",
+      "attacks": [
+        "AUTHN-08",
+        "AUTHN-09",
+        "AUTHN-10",
+        "AUTHN-12"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume tokens can be stolen and reused",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-13",
+      "question": "Are redirect addresses, state, nonce, PKCE, and assertion signatures all checked?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "If OAuth, OIDC, or SAML",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Callback handler, SAML library settings",
+      "attacks": [
+        "AUTHN-17",
+        "AUTHN-18"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume a check is missing",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-14",
+      "question": "How is an outside identity linked to a local account and tenant?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "If OAuth, OIDC, or SAML",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Account-linking code",
+      "attacks": [
+        "AUTHN-19"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume accounts are matched by email",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-15",
+      "question": "For each object a user can request by ID, where is ownership checked?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Data queries, authorization checks",
+      "attacks": [
+        "AUTHZ-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Queries by ID with no owner filter",
+      "if_nobody_knows": "Report each unchecked query",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-16",
+      "question": "Can a client set fields it should not, such as role, price, or owner?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Model binding, update handlers",
+      "attacks": [
+        "AUTHZ-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Fields accepted by update handlers",
+      "if_nobody_knows": "Assume all fields can be written",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-17",
+      "question": "Do cache keys, including CDN rules, contain the user and tenant?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "Cache key code, CDN rules",
+      "attacks": [
+        "TENANT-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume cached responses can cross tenants",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-18",
+      "question": "Where does TLS end, and is traffic encrypted from there to the application?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Load balancer and proxy settings",
+      "attacks": [
+        "TLS-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume clear text behind the proxy",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-19",
+      "question": "Can the application reach the cloud metadata service?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Instance settings, URL-fetching code",
+      "attacks": [
+        "KEY-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-20",
+      "question": "Which pages show user content, and how is it encoded?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Templates, raw HTML use, content security policy",
+      "attacks": [
+        "INPUT-09"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Templates that print raw user content",
+      "if_nobody_knows": "Assume scripts can be injected",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-21",
+      "question": "Do state-changing requests rely on cookies alone, and can pages be framed by other sites?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "CSRF and frame settings, response headers",
+      "attacks": [
+        "INPUT-10",
+        "INPUT-21"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Cookie settings and response headers",
+      "if_nobody_knows": "Assume no protection",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-23",
+      "question": "Does the application fetch addresses supplied by a user, such as webhooks or image links?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "HTTP client calls",
+      "attacks": [
+        "INPUT-08"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "HTTP calls that take user input",
+      "if_nobody_knows": "Assume internal addresses can be reached",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-24",
+      "question": "Do the proxy and application agree on how to read paths and requests?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Proxy and server versions and settings",
+      "attacks": [
+        "INPUT-20",
+        "AUTHN-25"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can differ",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-25",
+      "question": "Which business limits matter, such as price, quantity, credits, or votes, and where are they enforced?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Business logic, transaction code",
+      "attacks": [
+        "INPUT-16",
+        "INPUT-17"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Price, quantity, credit, or quota fields in the data model",
+      "if_nobody_knows": "Assume checks happen only in the user interface",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-26",
+      "question": "Which flows would be harmful if automated by bots?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "PRD, controls on high-value flows",
+      "attacks": [
+        "INPUT-22"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Flows with limited stock, rewards, or free trials",
+      "if_nobody_knows": "Assume purchases and signups can be automated",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-27",
+      "question": "Can user input reach the logs without escaping?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Log formatting code",
+      "attacks": [
+        "LOG-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-28",
+      "question": "What limits requests per user, tenant, and address, and the size of each request?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Gateway limits, pagination, timeouts",
+      "attacks": [
+        "AVAIL-02",
+        "AVAIL-03"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Gateway limits and page sizes",
+      "if_nobody_knows": "Assume no limits",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-29",
+      "question": "What protects public entry points from a distributed denial of service?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Edge and CDN settings",
+      "attacks": [
+        "AVAIL-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no protection",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "WEB-30",
+      "question": "Can staff sign in as a customer, and is it approved, visible, and logged?",
+      "question_set": "Web apps, web services, and APIs",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Impersonation feature",
+      "attacks": [
+        "SUPP-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it exists and is not visible to the customer",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-01",
+      "question": "Which fields travel in each message, event, or batch, and does every consumer need them?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Event schemas, pipeline definitions",
+      "attacks": [
+        "DATA-04",
+        "DATA-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume messages carry extra data",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-02",
+      "question": "Does any telemetry stream identify or track a person?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Telemetry schemas",
+      "attacks": [
+        "DATA-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it does",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-03",
+      "question": "Which internal APIs, consoles, and broker ports exist, and who can reach them?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Listener config, broker settings",
+      "attacks": [
+        "EXPO-01",
+        "EXPO-02",
+        "EXPO-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume anyone on the network can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-04",
+      "question": "Does each backend service authenticate its callers, or does it trust the network?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Service middleware, mesh policy",
+      "attacks": [
+        "AUTHN-20",
+        "AUTHN-13"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Auth checks in service middleware",
+      "if_nobody_knows": "Assume it trusts the network",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-05",
+      "question": "Which services and people can produce to and consume from each topic or queue?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Broker access control lists",
+      "attacks": [
+        "AUTHZ-13"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Broker access rules",
+      "if_nobody_knows": "Assume any client can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-06",
+      "question": "When a background job acts for a user, whose permissions does it use?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Worker code, job payloads",
+      "attacks": [
+        "AUTHZ-02",
+        "AUTHZ-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Identity used in worker code",
+      "if_nobody_knows": "Assume it uses broad service rights",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-07",
+      "question": "Do backend services check object access themselves, or rely on the caller having checked?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Service code, data queries",
+      "attacks": [
+        "AUTHZ-01",
+        "AUTHZ-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Checks in service code",
+      "if_nobody_knows": "Assume they rely on the caller",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-08",
+      "question": "How does a consumer know which tenant a message belongs to, and does it verify that?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "Consumer routing code",
+      "attacks": [
+        "TENANT-04",
+        "TENANT-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Tenant field in messages and how it is used",
+      "if_nobody_knows": "Assume the tag is trusted without a check",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-09",
+      "question": "Are queues, topics, dead-letter queues, and temporary files encrypted?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Broker and storage settings",
+      "attacks": [
+        "REST-01",
+        "REST-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they are not",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-10",
+      "question": "Are messages signed or otherwise proven to come from an approved producer?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": true,
+      "where_to_look": "Producer and consumer code",
+      "attacks": [
+        "TLS-09"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Signature checks in consumer code",
+      "if_nobody_knows": "Assume any message is accepted",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-11",
+      "question": "What stops a message from being replayed or processed twice?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Deduplication and idempotency code",
+      "attacks": [
+        "TLS-08"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Message IDs and duplicate checks",
+      "if_nobody_knows": "Assume replay works",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-12",
+      "question": "Is service-to-service mTLS required, or only allowed?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Mesh authentication policy",
+      "attacks": [
+        "TLS-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it is optional",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-13",
+      "question": "Is traffic still encrypted after the gateway or broker?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Proxy and broker settings",
+      "attacks": [
+        "TLS-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume clear text",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-14",
+      "question": "Is every message checked against a schema, and what happens to one that fails?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Schema registry, consumer error handling",
+      "attacks": [
+        "INPUT-15",
+        "AVAIL-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Schema checks in consumers",
+      "if_nobody_knows": "Assume invalid messages are processed or block the queue",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-15",
+      "question": "Do any jobs or transforms run code, queries, or expressions taken from data?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Pipeline and job definitions",
+      "attacks": [
+        "INPUT-18",
+        "INPUT-01",
+        "INPUT-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Search code and list every location",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-16",
+      "question": "Which formats do pipelines read, such as XML, Avro, pickle, or CSV, and are the readers safe?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Reader and deserializer settings",
+      "attacks": [
+        "INPUT-03",
+        "INPUT-19"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume unsafe defaults",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-17",
+      "question": "Can steps in a workflow be skipped, repeated, or run at the same time with a harmful result?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Workflow state code, locks",
+      "attacks": [
+        "INPUT-16",
+        "INPUT-17"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "State checks and locks in workflow code",
+      "if_nobody_knows": "Assume order is not enforced",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-18",
+      "question": "Do services fetch addresses that come from messages or records?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "HTTP client calls",
+      "attacks": [
+        "INPUT-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume internal addresses can be reached",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-19",
+      "question": "Can an action be traced from the user's request through every service and message?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Correlation IDs, audit fields",
+      "attacks": [
+        "LOG-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume the trace is lost at the first queue",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-20",
+      "question": "Can message content reach the logs unescaped or in full?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Consumer logging code",
+      "attacks": [
+        "LOG-07",
+        "LOG-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-21",
+      "question": "What happens when a message keeps failing: retry limits, back-off, and a dead-letter queue?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Consumer settings",
+      "attacks": [
+        "AVAIL-05",
+        "AVAIL-16"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Retry and dead-letter settings",
+      "if_nobody_knows": "Assume endless retries",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-22",
+      "question": "What limits the load one producer, tenant, or job can create?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Quotas, resource limits",
+      "attacks": [
+        "AVAIL-02",
+        "AVAIL-03",
+        "AVAIL-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no limits",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-23",
+      "question": "If a job fails halfway, can it be run again without corrupting data?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Job design, transaction handling",
+      "attacks": [
+        "AVAIL-15"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Transactions and restart points in job code",
+      "if_nobody_knows": "Assume it cannot",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "BACK-24",
+      "question": "Which stream, database, and workflow platforms are used, and who secures their settings?",
+      "question_set": "Backend, event-driven, and data pipelines",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Platform config",
+      "attacks": [
+        "CONF-03",
+        "CONF-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume default settings",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-01",
+      "question": "Which cloud accounts, regions, clusters, and namespaces are in scope?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "Infrastructure code, account list",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Accounts and regions in infrastructure code",
+      "if_nobody_knows": "Limit the model to what the code defines",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-02",
+      "question": "Which resources have public addresses or public access?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Infrastructure code, cloud policies",
+      "attacks": [
+        "EXPO-01",
+        "EXPO-04",
+        "NET-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Public addresses and policies in infrastructure code",
+      "if_nobody_knows": "Assume possible exposure",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-03",
+      "question": "Do any DNS records point to deleted cloud resources?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "DNS and infrastructure code",
+      "attacks": [
+        "EXPO-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Report as not checked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-04",
+      "question": "How do people sign in to cloud accounts and clusters: single sign-on, MFA, or local users?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Identity config",
+      "attacks": [
+        "AUTHN-14",
+        "AUTHN-15",
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHN-12"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume local users exist",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-05",
+      "question": "How do pipelines, tools, and partners sign in: short-lived identity or stored keys?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Trust policies, access key list",
+      "attacks": [
+        "AUTHN-21",
+        "AUTHN-17",
+        "AUTHN-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume stored keys",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-06",
+      "question": "How are federated identities mapped to cloud roles?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Trust relationships and conditions",
+      "attacks": [
+        "AUTHN-19",
+        "AUTHN-25"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume conditions are too loose",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-07",
+      "question": "Which pods mount service account tokens, and do they need them?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Pod specs, service account settings",
+      "attacks": [
+        "AUTHN-22"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Token mount settings, on by default when not set",
+      "if_nobody_knows": "Assume every pod has one",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-08",
+      "question": "How are stolen console sessions or tokens limited?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Session length, device and network conditions",
+      "attacks": [
+        "AUTHN-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume long sessions",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-09",
+      "question": "Which cloud roles are administrator-level, and which identities can reach them directly or in steps?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "IAM policies, pass-role and assume-role rights",
+      "attacks": [
+        "AUTHZ-07",
+        "AUTHZ-04",
+        "AUTHZ-10"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Policy analysis of role chains",
+      "if_nobody_knows": "Assume a path to administrator exists",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-10",
+      "question": "Who can create pods, use exec, read secrets, or bind roles in each namespace?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "RBAC roles and bindings",
+      "attacks": [
+        "AUTHZ-08",
+        "K8S-07",
+        "K8S-10"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "RBAC rules",
+      "if_nobody_knows": "Assume rights are too broad",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-11",
+      "question": "Which workloads have cloud permissions, and what could each one do if taken over?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Workload identity bindings, node roles",
+      "attacks": [
+        "AUTHZ-17",
+        "AUTHZ-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Workload identity bindings",
+      "if_nobody_knows": "Assume the node role is shared",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-12",
+      "question": "Do cross-account or cross-service roles check who is asking?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Trust policies, external ID conditions",
+      "attacks": [
+        "AUTHZ-06",
+        "AUTHZ-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume the check is missing",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-13",
+      "question": "Which control plane functions can a normal user call?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "API gateway and function policies",
+      "attacks": [
+        "AUTHZ-03",
+        "AUTHN-13"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume more than intended",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-14",
+      "question": "Do different tenants or trust levels share clusters or nodes?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": true,
+      "where_to_look": "Scheduling rules, namespace design",
+      "attacks": [
+        "TENANT-07",
+        "K8S-06"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Namespaces and scheduling rules",
+      "if_nobody_knows": "Assume shared nodes",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-15",
+      "question": "Is encryption turned on for every disk, bucket, database, snapshot, and backup, and who holds the key?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Infrastructure code, KMS policies",
+      "attacks": [
+        "REST-01",
+        "KEY-07",
+        "TENANT-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Mark each unknown store as a gap",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-16",
+      "question": "Where does TLS end, and is traffic encrypted between services and zones?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Load balancer and mesh settings",
+      "attacks": [
+        "TLS-04",
+        "TLS-06",
+        "TLS-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume clear text inside the network",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-17",
+      "question": "How are Kubernetes secrets encrypted, and who can read them?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Encryption config, RBAC",
+      "attacks": [
+        "KEY-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume unencrypted in etcd",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-18",
+      "question": "Is the metadata service protected from workloads?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Instance settings, network policy",
+      "attacks": [
+        "KEY-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can be reached",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-19",
+      "question": "Are there default-deny network policies between namespaces?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "9. Network security",
+      "needed_before_start": true,
+      "where_to_look": "NetworkPolicy objects",
+      "attacks": [
+        "NET-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Whether any network policy exists",
+      "if_nobody_knows": "Assume every pod can reach every other pod",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-20",
+      "question": "Is the Kubernetes API or cloud management endpoint limited to known networks?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "9. Network security",
+      "needed_before_start": true,
+      "where_to_look": "Cluster endpoint settings",
+      "attacks": [
+        "NET-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Endpoint settings",
+      "if_nobody_knows": "Assume public",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-21",
+      "question": "Can the kubelet or etcd be reached from workloads or other networks?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "9. Network security",
+      "needed_before_start": false,
+      "where_to_look": "Node firewall rules, listener settings",
+      "attacks": [
+        "K8S-01",
+        "K8S-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Record as provider-managed only if confirmed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-22",
+      "question": "Do proxies, ingress controllers, and applications read requests the same way?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Ingress and server versions",
+      "attacks": [
+        "INPUT-20"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can differ",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-23",
+      "question": "Do cloud functions fetch addresses or run commands built from event input?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Function code",
+      "attacks": [
+        "INPUT-08",
+        "INPUT-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Search code and list every location",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-24",
+      "question": "Are cloud audit, network flow, and cluster audit logs turned on and stored in a separate account?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Logging config",
+      "attacks": [
+        "LOG-02",
+        "LOG-03",
+        "NET-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume partly off",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-25",
+      "question": "Can user-controlled values be written to logs without escaping?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Ingress and function logging",
+      "attacks": [
+        "LOG-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-26",
+      "question": "Do workloads have resource limits, and are there quotas and cost alerts?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Pod specs, quotas, billing alerts",
+      "attacks": [
+        "AVAIL-06",
+        "K8S-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume none",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-27",
+      "question": "What protects public endpoints from denial of service?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Edge protection settings",
+      "attacks": [
+        "AVAIL-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume none",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-28",
+      "question": "Are backups in a separate account with their own credentials, and are restores approved?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Backup vault settings, restore workflow",
+      "attacks": [
+        "AVAIL-08",
+        "AVAIL-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume production credentials can delete backups",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-29",
+      "question": "Are resources created only through reviewed code, and is drift detected?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": true,
+      "where_to_look": "Infrastructure repository, policy checks",
+      "attacks": [
+        "CONF-05"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Differences between code and live settings, if available",
+      "if_nobody_knows": "Assume manual changes happen",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-30",
+      "question": "What stops privileged pods, host mounts, runtime socket mounts, or unsigned images?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Admission policies",
+      "attacks": [
+        "CONF-06",
+        "CONF-11",
+        "K8S-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Admission policies found, or none",
+      "if_nobody_knows": "Assume nothing stops them",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-31",
+      "question": "Which admission webhooks, operators, and deployment controllers run, and with what rights?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Webhook configs, controller service accounts",
+      "attacks": [
+        "K8S-03",
+        "K8S-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Installed controllers and their roles",
+      "if_nobody_knows": "Assume cluster-wide rights",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-32",
+      "question": "Who can push to the image registry, and can tags be overwritten?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Registry permissions",
+      "attacks": [
+        "K8S-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume broad push rights",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-33",
+      "question": "Are running workloads, including CronJobs and DaemonSets, compared with source?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "If Kubernetes",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Drift detection, audit rules",
+      "attacks": [
+        "K8S-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume not",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CLOUD-34",
+      "question": "How does the provider or a vendor get support access to the environment?",
+      "question_set": "Cloud, Kubernetes, and control planes",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Support access settings",
+      "attacks": [
+        "SUPP-02",
+        "SUPP-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume access can be granted without approval",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-01",
+      "question": "How is the software delivered and run: appliance, virtual machine, cluster, or installer?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "Installation guide, packaging",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Package formats and install scripts",
+      "if_nobody_knows": "Assume the customer controls the host",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-02",
+      "question": "What is the vendor responsible for, and what is the customer responsible for?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "Admin guide, contract",
+      "attacks": [],
+      "can_be_inferred": "Partly",
+      "infer_from": "Admin guide; the contract cannot be inferred",
+      "if_nobody_knows": "Record each split as an assumption",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-03",
+      "question": "Which ports, consoles, and APIs does a default installation open?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": true,
+      "where_to_look": "Installer, firewall rules, admin guide",
+      "attacks": [
+        "EXPO-03",
+        "NET-05",
+        "EXPO-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Listeners opened by the installer",
+      "if_nobody_knows": "Assume all listeners can be reached",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-04",
+      "question": "What can someone with physical or console access to a node do?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Boot settings, console login",
+      "attacks": [
+        "EXPO-10",
+        "REST-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume full control",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-05",
+      "question": "Can removable media or third-party add-ons run code on the system?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Media handling, plug-in design",
+      "attacks": [
+        "EXPO-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-06",
+      "question": "Which websites can call the local web console from a browser?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "CORS configuration",
+      "attacks": [
+        "EXPO-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume the policy is too open",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-07",
+      "question": "What credentials exist after installation, and is changing them forced?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Installer, first-boot code",
+      "attacks": [
+        "AUTHN-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Accounts created by first-boot code",
+      "if_nobody_knows": "Assume default credentials remain",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-08",
+      "question": "How do administrators sign in, and is MFA or single sign-on supported?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Login code, admin guide",
+      "attacks": [
+        "AUTHN-14",
+        "AUTHN-15",
+        "AUTHN-18",
+        "AUTHN-19"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume local passwords only",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-09",
+      "question": "How are local passwords stored, reset, and protected from guessing?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Password and reset code",
+      "attacks": [
+        "AUTHN-05",
+        "AUTHN-16",
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHN-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume weak protection",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-10",
+      "question": "How are console sessions created, limited, and ended?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Session code",
+      "attacks": [
+        "AUTHN-08",
+        "AUTHN-09",
+        "AUTHN-10",
+        "AUTHN-12"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume tokens can be reused",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-11",
+      "question": "Do older protocols or local accounts bypass the main login?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Protocol settings, local account list",
+      "attacks": [
+        "AUTHN-25"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume one does",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-12",
+      "question": "How do cluster nodes prove their identity to each other and join the cluster?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Join process, node certificates",
+      "attacks": [
+        "AUTHN-20",
+        "AUTHN-21"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Join and certificate code",
+      "if_nobody_knows": "Assume a shared secret",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-13",
+      "question": "Can one administrator perform destructive actions alone, such as deleting data or changing retention?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Admin role design",
+      "attacks": [
+        "AUTHZ-10",
+        "AUTHZ-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Whether destructive functions need a second approval",
+      "if_nobody_knows": "Assume yes",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-14",
+      "question": "Do any services run as root or SYSTEM, and which accept outside input?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Service definitions",
+      "attacks": [
+        "AUTHZ-09",
+        "INPUT-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Service accounts in definitions",
+      "if_nobody_knows": "Assume they do",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-15",
+      "question": "Are admin functions and object access checked on the server, not only in the console?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Admin API handlers",
+      "attacks": [
+        "AUTHZ-03",
+        "AUTHZ-01",
+        "AUTHZ-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume only the console checks",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-16",
+      "question": "How are organizations or tenants separated within one cluster?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "If multi-tenant",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "Data model, access layer",
+      "attacks": [
+        "TENANT-01",
+        "TENANT-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume logical separation only",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-17",
+      "question": "Is data on local disks encrypted, and where is the key kept?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Disk and key settings",
+      "attacks": [
+        "REST-01",
+        "REST-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume the key is on the same node",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-18",
+      "question": "Is traffic between nodes, agents, and the console encrypted and authenticated?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Agent and cluster config",
+      "attacks": [
+        "TLS-01",
+        "TLS-04",
+        "TLS-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume part of it is not",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-19",
+      "question": "Which other systems does it hold credentials for, and how are they protected?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": true,
+      "where_to_look": "Credential store code",
+      "attacks": [
+        "KEY-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Connector and credential store code",
+      "if_nobody_knows": "Assume anyone with admin rights can read them",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-20",
+      "question": "Where are product signing keys kept, and who can use them?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Release process",
+      "attacks": [
+        "KEY-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they are on a build server",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-21",
+      "question": "Which components are written in C or C++ or parse complex files or protocols?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Source languages, parsers, fuzzing results",
+      "attacks": [
+        "INPUT-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Source languages and parser libraries",
+      "if_nobody_knows": "Assume memory-safety flaws are possible",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-22",
+      "question": "Does the console protect against script injection, forged requests, framing, and unsafe uploads?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Console code, response headers",
+      "attacks": [
+        "INPUT-09",
+        "INPUT-10",
+        "INPUT-21",
+        "INPUT-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume gaps",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-23",
+      "question": "Do scripts, jobs, or imports accept commands, paths, or templates from users?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Job and import code",
+      "attacks": [
+        "INPUT-02",
+        "INPUT-11",
+        "INPUT-18"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Search code and list every location",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-24",
+      "question": "Do limits, licenses, and one-time actions hold when two requests arrive together?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Business logic, locks",
+      "attacks": [
+        "INPUT-17",
+        "INPUT-16"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can be bypassed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-25",
+      "question": "Do the proxy and the console read requests the same way?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "If behind a proxy",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Proxy and server settings",
+      "attacks": [
+        "INPUT-20"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can differ",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-26",
+      "question": "Can text from users or agents reach the logs without escaping?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Log formatting code",
+      "attacks": [
+        "LOG-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-27",
+      "question": "Can an administrator turn off or erase the product's audit log?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Audit settings, log permissions",
+      "attacks": [
+        "LOG-03",
+        "LOG-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume yes",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-28",
+      "question": "Can logs be sent to the customer's SIEM, including admin and network changes?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Log export settings",
+      "attacks": [
+        "LOG-12",
+        "LOG-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume not by default",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-29",
+      "question": "Can backups, snapshots, or replicas be deleted with the same credentials as production?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": true,
+      "where_to_look": "Retention and immutability settings",
+      "attacks": [
+        "AVAIL-08"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Rights needed to delete backups",
+      "if_nobody_knows": "Assume yes",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-30",
+      "question": "Are restores checked for malicious or altered data before use?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Restore workflow",
+      "attacks": [
+        "AVAIL-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume not",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-31",
+      "question": "What happens when a node, disk, or quorum is lost?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Cluster design, recovery guide",
+      "attacks": [
+        "AVAIL-11",
+        "AVAIL-15",
+        "AVAIL-16"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume downtime and possible data loss",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-32",
+      "question": "Can one job, tenant, request, or flood of traffic use up a node's resources?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Resource limits",
+      "attacks": [
+        "AVAIL-06",
+        "AVAIL-01",
+        "AVAIL-02",
+        "AVAIL-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume yes",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-33",
+      "question": "Can customers upgrade offline, and how is that package checked?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": true,
+      "where_to_look": "Offline installer and updater code",
+      "attacks": [
+        "CONF-13",
+        "CONF-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume checks are incomplete",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-34",
+      "question": "Which versions do customers still run, and which no longer get fixes?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Release and support policy",
+      "attacks": [
+        "CONF-01",
+        "CONF-02"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Release dates and support policy",
+      "if_nobody_knows": "Assume old versions are in use",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-35",
+      "question": "How does vendor support connect, who starts the session, and is it recorded?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": true,
+      "where_to_look": "Remote access tool config",
+      "attacks": [
+        "SUPP-06",
+        "SUPP-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume an always-on connection",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-36",
+      "question": "Can vendor support act as a customer's administrator, and is it logged?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Support tools, audit fields",
+      "attacks": [
+        "SUPP-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can, without a clear record",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-37",
+      "question": "Are there hidden accounts, support shells, or debug ports?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Hardcoded users, service interfaces",
+      "attacks": [
+        "SUPP-01",
+        "SUPP-08"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Hardcoded users, hidden routes, and debug listeners",
+      "if_nobody_knows": "Search code and report the result",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SELF-38",
+      "question": "What does a diagnostic bundle contain, and where is it sent?",
+      "question_set": "Self-hosted and clustered software",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Bundle script",
+      "attacks": [
+        "SUPP-07",
+        "LOG-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume secrets are included",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-01",
+      "question": "Which AI types are used: hosted model feature, RAG, agent, MCP, self-hosted model, or training?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "HLD, model client code",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Model clients, vector stores, tool servers, and training code",
+      "if_nobody_knows": "Assume every type found in code is in use",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-02",
+      "question": "What decisions or actions depend on model output, and what happens if it is wrong?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "PRD, output handling code",
+      "attacks": [
+        "INPUT-24"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "What code does with model output",
+      "if_nobody_knows": "Treat the decision as high impact",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-03",
+      "question": "Which models and providers are used, and which versions?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": false,
+      "where_to_look": "Model client config",
+      "attacks": [
+        "DATA-05",
+        "CONF-15"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Record each as an outside dependency",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-04",
+      "question": "What sensitive data goes into prompts, retrieved context, memory, and outputs?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": true,
+      "where_to_look": "Prompt assembly code",
+      "attacks": [
+        "DATA-05",
+        "DATA-04",
+        "LOG-07"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Fields placed in prompts",
+      "if_nobody_knows": "Assume PII is included",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-05",
+      "question": "Does the provider keep prompts or use them for training?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Provider contract and settings",
+      "attacks": [
+        "DATA-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume prompts are kept",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-06",
+      "question": "Do system prompts contain secrets, internal rules, or access logic?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "System prompt text",
+      "attacks": [
+        "DATA-07"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "System prompt text",
+      "if_nobody_knows": "Assume prompts will be exposed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-07",
+      "question": "What personal or confidential data was used for training, and was the model tested for memorizing it?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If training",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Dataset records, evaluation results",
+      "attacks": [
+        "DATA-08",
+        "DATA-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can be recovered",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-08",
+      "question": "What limits stop someone copying the model through repeated queries?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If the model is proprietary",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Query limits, output detail",
+      "attacks": [
+        "DATA-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume none",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-09",
+      "question": "Which user types and systems can reach the model, agent, or MCP server?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": true,
+      "where_to_look": "Routes, gateway config",
+      "attacks": [
+        "EXPO-01",
+        "AUTHN-13"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume any user can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-10",
+      "question": "Which tool servers and integrations are approved, and can agents connect to others?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents or MCP",
+      "domain": "2. Exposure",
+      "needed_before_start": true,
+      "where_to_look": "Agent config, approved list",
+      "attacks": [
+        "EXPO-08",
+        "INPUT-14"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Tool servers in agent config; approval cannot be inferred",
+      "if_nobody_knows": "Assume unapproved servers are possible",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-11",
+      "question": "How does the agent prove who it is, and which user is it acting for?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents or MCP",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Token exchange, MCP authorization",
+      "attacks": [
+        "AUTHN-11",
+        "AUTHN-21",
+        "AUTHZ-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Token used when tools are called",
+      "if_nobody_knows": "Assume a shared account",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-12",
+      "question": "How are user sessions, consent, and OAuth links to tools handled?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents or MCP",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Tool connection code",
+      "attacks": [
+        "AUTHN-17",
+        "AUTHN-08",
+        "AUTHN-10",
+        "AUTHN-12"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume consent is too broad",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-13",
+      "question": "How are federated users and login attempts to the AI service controlled?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Identity config, rate limits",
+      "attacks": [
+        "AUTHN-01",
+        "AUTHN-02",
+        "AUTHN-19",
+        "AUTHN-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume the same weaknesses as the main login",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-14",
+      "question": "How do agents verify messages from each other?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If several agents",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Agent protocol settings",
+      "attacks": [
+        "AUTHN-26"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume messages are trusted",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-15",
+      "question": "Whose permissions apply when a tool runs: the user's or a service account's?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents or MCP",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Tool credentials, permission checks",
+      "attacks": [
+        "AUTHZ-11",
+        "AUTHZ-06",
+        "AUTHZ-03"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Credentials attached to each tool",
+      "if_nobody_knows": "Assume a broad service account",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-16",
+      "question": "Which actions need human approval, and does the person see the exact action?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents or MCP",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Approval logic and screen",
+      "attacks": [
+        "AUTHZ-12",
+        "AUTHZ-18"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Approval steps in agent code",
+      "if_nobody_knows": "Assume no approval",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-17",
+      "question": "Does retrieval return only documents the asking user is allowed to see?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If RAG",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Retrieval filters, document permissions",
+      "attacks": [
+        "AUTHZ-01",
+        "TENANT-05"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Filters in retrieval queries",
+      "if_nobody_knows": "Assume permissions are ignored",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-18",
+      "question": "Could the agent's cloud role lead to stronger access or to the metadata service?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents use cloud tools",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "IAM policies, sandbox network rules",
+      "attacks": [
+        "AUTHZ-07",
+        "KEY-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it could",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-19",
+      "question": "How are prompts, caches, memory, and vector stores separated between tenants?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "Index design, cache keys, session store",
+      "attacks": [
+        "TENANT-05",
+        "TENANT-03",
+        "TENANT-01",
+        "TENANT-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Index, cache, and memory keys",
+      "if_nobody_knows": "Assume they are shared",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-20",
+      "question": "Is one tenant's data used to train or tune a model that others use?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If training",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "Training data selection, contract",
+      "attacks": [
+        "TENANT-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it is",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-21",
+      "question": "Who can add or change documents in the knowledge base, and are they checked?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If RAG",
+      "domain": "6. Data at rest",
+      "needed_before_start": true,
+      "where_to_look": "Ingestion pipeline permissions",
+      "attacks": [
+        "REST-09",
+        "INPUT-13"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Write access to the knowledge base",
+      "if_nobody_knows": "Assume anyone can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-22",
+      "question": "What can be written to long-term memory, by whom, and how is it removed?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents keep memory",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Memory write code",
+      "attacks": [
+        "REST-11"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume untrusted content is saved",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-23",
+      "question": "Where do model files come from, how are they verified, and who can read or replace them?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If self-hosted",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Model registry, loading code",
+      "attacks": [
+        "REST-10",
+        "INPUT-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume files are unverified",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-24",
+      "question": "Where does training data come from, and how would poisoned data or a backdoored model be found?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If training",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Data sources, evaluation tests",
+      "attacks": [
+        "REST-09",
+        "INPUT-15"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it would not be found",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-25",
+      "question": "Is traffic to the model, tools, and vector store encrypted and verified?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "7. Transport security",
+      "needed_before_start": false,
+      "where_to_look": "Client settings",
+      "attacks": [
+        "TLS-01",
+        "TLS-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume a gap",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-26",
+      "question": "Where are model provider keys and tool credentials kept, and can the model see them?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Secrets config, prompt assembly",
+      "attacks": [
+        "KEY-06",
+        "KEY-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume tools expose them",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-27",
+      "question": "Can the agent or its sandbox reach internal networks or the internet?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents or generated code runs",
+      "domain": "9. Network security",
+      "needed_before_start": false,
+      "where_to_look": "Sandbox and egress rules",
+      "attacks": [
+        "NET-08",
+        "INPUT-08",
+        "TENANT-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume open access",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-28",
+      "question": "What untrusted content can reach the model: user text, documents, web pages, tickets, or tool results?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": true,
+      "where_to_look": "Prompt assembly, content sources",
+      "attacks": [
+        "INPUT-12",
+        "INPUT-13"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Sources that feed the prompt",
+      "if_nobody_knows": "Assume all of it can carry instructions",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-29",
+      "question": "Where does model output go: a web page, query, shell, code, or another system?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": true,
+      "where_to_look": "Output handling code",
+      "attacks": [
+        "INPUT-06",
+        "INPUT-09",
+        "INPUT-01",
+        "INPUT-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Where output is passed next",
+      "if_nobody_knows": "Assume it is used without checks",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-30",
+      "question": "Can users upload files for the model to read, and how are they handled?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Upload and parsing code",
+      "attacks": [
+        "INPUT-04",
+        "INPUT-11",
+        "INPUT-28"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume files are not checked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-31",
+      "question": "Has the model been tested against crafted input?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If the model classifies or perceives",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Evaluation results",
+      "attacks": [
+        "INPUT-25"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume not",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-32",
+      "question": "Which AI features or endpoints could be abused by automation, other sites, or old versions?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Routes, CORS, API versions",
+      "attacks": [
+        "INPUT-22",
+        "EXPO-02",
+        "EXPO-06",
+        "INPUT-16",
+        "AUTHZ-05"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-33",
+      "question": "Are prompts, tool calls, approvals, and outputs logged and tied to a user?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": true,
+      "where_to_look": "Agent logging",
+      "attacks": [
+        "LOG-05",
+        "LOG-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Fields in agent logs",
+      "if_nobody_knows": "Assume the trail is incomplete",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-34",
+      "question": "Who watches for agents acting outside policy, and how are they stopped?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If agents or MCP",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Monitoring rules, stop control",
+      "attacks": [
+        "LOG-10"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no stop control",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-35",
+      "question": "What limits tokens, loops, tool calls, and spending?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Model call limits, step caps, budgets",
+      "attacks": [
+        "AVAIL-04",
+        "AVAIL-02",
+        "AVAIL-03"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Token, loop, and spend limits in code",
+      "if_nobody_knows": "Assume none",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-36",
+      "question": "What happens when the model or provider is slow, down, or overloaded?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Fallback code, edge protection",
+      "attacks": [
+        "AVAIL-11",
+        "AVAIL-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume the feature fails",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-37",
+      "question": "How is a wrong or compromised agent stopped from affecting the others?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If several agents",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Orchestration design",
+      "attacks": [
+        "AVAIL-13"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume errors spread",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-38",
+      "question": "Which inference servers, gateways, and GPU drivers are used, and are they patched and closed to the internet?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If self-hosted",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": true,
+      "where_to_look": "Deployment config, versions",
+      "attacks": [
+        "CONF-01",
+        "CONF-05",
+        "EXPO-01"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Server images, versions, and exposure settings",
+      "if_nobody_knows": "Assume they are unpatched and exposed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-39",
+      "question": "Do different users or jobs share GPUs or inference processes?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "If self-hosted",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Scheduling and isolation settings",
+      "attacks": [
+        "TENANT-07"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Scheduling settings for GPU jobs",
+      "if_nobody_knows": "Assume memory can leak between users",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "AI-40",
+      "question": "Can staff read users' prompts or act as a user, and is it logged?",
+      "question_set": "AI/LLM and agentic",
+      "ask_when": "Always",
+      "domain": "14. Support and maintenance",
+      "needed_before_start": false,
+      "where_to_look": "Support tools, access policies",
+      "attacks": [
+        "SUPP-02",
+        "SUPP-03",
+        "SUPP-01"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-01",
+      "question": "Which repositories, pipelines, registries, and environments take a change from commit to production?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "Pipeline definitions, repository list",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Pipeline definitions and deployment targets",
+      "if_nobody_knows": "Model only the pipelines found",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-02",
+      "question": "Who can trigger a build, approve a release, and deploy to production?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "0. Purpose and context",
+      "needed_before_start": true,
+      "where_to_look": "Pipeline permissions, protected environments",
+      "attacks": [
+        "AUTHZ-14",
+        "AUTHN-14"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Pipeline permissions and environment rules",
+      "if_nobody_knows": "Assume every developer can deploy",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-03",
+      "question": "Do builds, tests, or preview environments use production data?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "Test fixtures, environment config",
+      "attacks": [
+        "DATA-02"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they do",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-04",
+      "question": "Can source control, build, registry, or deployment tools be reached from the internet?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "2. Exposure",
+      "needed_before_start": false,
+      "where_to_look": "Tool config, network rules",
+      "attacks": [
+        "EXPO-01",
+        "EXPO-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-05",
+      "question": "How do people sign in to source control and pipeline tools, and is MFA required?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Organization settings",
+      "attacks": [
+        "AUTHN-03",
+        "AUTHN-14",
+        "AUTHN-15",
+        "AUTHN-25"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume MFA is optional",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-06",
+      "question": "How do pipelines sign in to cloud accounts and production: short-lived identity or stored keys?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": true,
+      "where_to_look": "Pipeline definitions, trust policies",
+      "attacks": [
+        "AUTHN-21",
+        "KEY-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Login step in pipeline definitions",
+      "if_nobody_knows": "Assume stored keys",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-07",
+      "question": "Which personal tokens, deploy keys, and connected apps have repository access, and how are they removed?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "3. Authentication",
+      "needed_before_start": false,
+      "where_to_look": "Repository and organization settings",
+      "attacks": [
+        "AUTHN-24",
+        "AUTHN-06",
+        "KEY-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume old tokens remain",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-08",
+      "question": "Can anyone merge to a release branch without review, or bypass branch protection?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": true,
+      "where_to_look": "Branch rules, bypass list",
+      "attacks": [
+        "CONF-10"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Branch rules, if repository settings can be read",
+      "if_nobody_knows": "Assume some people can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-09",
+      "question": "What rights does the default pipeline token have, and can one job use another job's rights?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Token permissions",
+      "attacks": [
+        "AUTHZ-04",
+        "AUTHZ-06"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Token permission settings, or platform defaults",
+      "if_nobody_knows": "Assume write access",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-10",
+      "question": "Can a pipeline for one environment or project reach another?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "4. Authorization",
+      "needed_before_start": false,
+      "where_to_look": "Environment-scoped identities",
+      "attacks": [
+        "AUTHZ-14",
+        "AUTHZ-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-11",
+      "question": "Are build runners shared or reused between projects, jobs, or trust levels?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "5. Tenant isolation",
+      "needed_before_start": false,
+      "where_to_look": "Runner configuration",
+      "attacks": [
+        "TENANT-08",
+        "TENANT-07"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Runner type in pipeline definitions",
+      "if_nobody_knows": "Assume they are reused",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-12",
+      "question": "Who can write to build caches and artifact storage, and can an artifact change after it is built?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "6. Data at rest",
+      "needed_before_start": false,
+      "where_to_look": "Cache keys, registry permissions",
+      "attacks": [
+        "CONF-20",
+        "CONF-09",
+        "REST-10"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume artifacts can be changed",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-13",
+      "question": "Which secrets can each pipeline read, and are any available to builds from outside contributors?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": true,
+      "where_to_look": "Secret scopes, pipeline triggers",
+      "attacks": [
+        "KEY-04"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Secrets named in each pipeline and its triggers",
+      "if_nobody_knows": "Assume outside builds can read them",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-14",
+      "question": "Can secrets end up in build logs, images, or artifacts?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Build scripts, image files, log masking",
+      "attacks": [
+        "KEY-02",
+        "LOG-07"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-15",
+      "question": "Where are code signing keys kept, and which jobs or people can use them?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "8. Secrets and key management",
+      "needed_before_start": false,
+      "where_to_look": "Signing step, key storage",
+      "attacks": [
+        "KEY-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume the build server holds them",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-16",
+      "question": "What can build runners reach on internal networks, production, and the internet?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "9. Network security",
+      "needed_before_start": false,
+      "where_to_look": "Runner network rules",
+      "attacks": [
+        "NET-04",
+        "NET-08"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume everything",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-17",
+      "question": "Can an outside contributor change the pipeline file or run their own code in a build?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": true,
+      "where_to_look": "Triggers, file ownership rules",
+      "attacks": [
+        "INPUT-26"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Triggers that run code from outside changes",
+      "if_nobody_knows": "Assume they can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-18",
+      "question": "Do build scripts use branch names, titles, comments, or other outside text as input?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "10. Input validation and application security",
+      "needed_before_start": false,
+      "where_to_look": "Pipeline definitions",
+      "attacks": [
+        "INPUT-07",
+        "INPUT-02"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Outside text used inside scripts",
+      "if_nobody_knows": "Search the definitions and list each one",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-19",
+      "question": "Are changes to repositories, pipelines, and deployments logged and sent to the SIEM?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Audit log settings",
+      "attacks": [
+        "LOG-01",
+        "LOG-12",
+        "LOG-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume not",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-20",
+      "question": "Can security scans or release gates be skipped or turned off, and who would know?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "11. Audit logging and detection",
+      "needed_before_start": false,
+      "where_to_look": "Pipeline rules, gate settings",
+      "attacks": [
+        "LOG-09"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume they can be skipped quietly",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-21",
+      "question": "How are urgent fixes released if the pipeline is down or compromised?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Emergency release runbook",
+      "attacks": [
+        "AVAIL-11",
+        "SUPP-04"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume manual changes in production",
+      "ask_the_team": "Usually",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-22",
+      "question": "Can one job use up all build capacity?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "12. Availability and recovery",
+      "needed_before_start": false,
+      "where_to_look": "Job limits, quotas",
+      "attacks": [
+        "AVAIL-06"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-23",
+      "question": "Which outside actions, plug-ins, and base images do builds use, and are they pinned to a fixed version?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": true,
+      "where_to_look": "Pipeline definitions, image files",
+      "attacks": [
+        "CONF-08",
+        "CONF-07"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Version references in pipeline and image files",
+      "if_nobody_knows": "Assume movable tags",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-24",
+      "question": "Is every build signed and traced to its source, and is that checked before deployment?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Signing step, admission or deploy checks",
+      "attacks": [
+        "CONF-09",
+        "CONF-11"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Signing and checking steps, or none",
+      "if_nobody_knows": "Assume not checked",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-25",
+      "question": "Can anyone change production directly, and is what runs there compared with what was built?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": true,
+      "where_to_look": "Production access, drift detection",
+      "attacks": [
+        "CONF-19",
+        "CONF-11"
+      ],
+      "can_be_inferred": "Partly",
+      "infer_from": "Write access to production in access policies",
+      "if_nobody_knows": "Assume manual changes happen",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-26",
+      "question": "Which tests and approvals must pass before release, and can their results be changed?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Release gates, result storage",
+      "attacks": [
+        "CONF-14"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume results can be edited",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-27",
+      "question": "How does a rollback work, and could it redeploy a version with known flaws?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Rollback job, image retention",
+      "attacks": [
+        "CONF-18",
+        "CONF-16"
+      ],
+      "can_be_inferred": "Yes",
+      "infer_from": "Rollback job and kept versions",
+      "if_nobody_knows": "Assume it can",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CICD-28",
+      "question": "Are infrastructure changes reviewed and checked against policy before they are applied?",
+      "question_set": "Build and deployment (CI/CD)",
+      "ask_when": "Always",
+      "domain": "13. Configuration and patching",
+      "needed_before_start": false,
+      "where_to_look": "Infrastructure repository, policy checks",
+      "attacks": [
+        "CONF-03"
+      ],
+      "can_be_inferred": "No",
+      "infer_from": "",
+      "if_nobody_knows": "Assume no policy check",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SCORE-01",
+      "question": "How harmful would it be if this data or action were changed without permission?",
+      "question_set": "Severity scoring",
+      "ask_when": "If a finding is scored",
+      "domain": "0. Purpose and context",
+      "needed_before_start": false,
+      "where_to_look": "PRD, use cases",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Use cases and data the finding can reach",
+      "if_nobody_knows": "Use the most critical use case the finding can reach",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "SCORE-02",
+      "question": "Is there another control that limits how far this finding can spread or what it can reach?",
+      "question_set": "Severity scoring",
+      "ask_when": "If a finding is scored",
+      "domain": "0. Purpose and context",
+      "needed_before_start": false,
+      "where_to_look": "Config, trust boundary diagram",
+      "attacks": [],
+      "can_be_inferred": "Yes",
+      "infer_from": "Controls on the same path in the trust boundary diagram",
+      "if_nobody_knows": "Assume no other control helps",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    },
+    {
+      "id": "CORE-11",
+      "question": "How many users and records could be affected if the data leaked?",
+      "question_set": "Severity scoring",
+      "ask_when": "If a finding is scored",
+      "domain": "1. Data classification",
+      "needed_before_start": false,
+      "where_to_look": "PRD, database size",
+      "attacks": [],
+      "can_be_inferred": "Partly",
+      "infer_from": "User types, database size, number of tenants, and scale settings",
+      "if_nobody_knows": "Show the number as unknown beside the score",
+      "ask_the_team": "Only if not found",
+      "review": "Reviewed"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# Production deployment of the order service.
+services:
+  gateway:
+    public: true
+    listen: 443
+    tls: required
+    forwards_to: orders:8080
+    rate_limit: none
+    logs: monitoring
+  orders:
+    listen: 8080
+    tls: off
+    user: root
+    logs: monitoring
+  agent-tools:
+    public: true
+    listen: 8443
+    tls: required
+    login: api-key
+    logs: monitoring
+  events:
+    listen: 5672
+    tls: off
+    login: none
+    logs: none
+  shipping:
+    logs: monitoring
+  orders-db:
+    listen: 5432
+    tls: off
+    volume:
+      name: orders-data
+      encryption: none
+    backups:
+      every: day
+      encryption: none
+    logs: monitoring

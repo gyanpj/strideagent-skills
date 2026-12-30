@@ -1,0 +1,10 @@
+target-version = "py39"
+line-length = 100
+extend-include = ["scripts/*"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[lint.isort]
+# The folder report/ holds the template, not the shipped module of that name.
+known-third-party = ["report"]

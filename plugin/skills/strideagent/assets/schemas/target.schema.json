@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The target of a threat model, proposed by the AI tool and confirmed by the user",
+  "description": "Every text needs a character that can be seen, which a schema cannot describe",
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+    "name": {"type": "string", "pattern": "^[^/\\\\:*?\"<>|. ]([^/\\\\:*?\"<>|]{0,98}[^/\\\\:*?\"<>|. ])?$"},
+    "basis": {"enum": ["documented", "inferred", "confirmed", "assumed"]},
+    "evidence": {"type": "array", "description": "Each has a start and end line, or for a document a section, which can name a page. Not empty if the basis is documented or inferred", "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "quote"], "properties": {
+        "source": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]*$"}, "path": {"type": "string", "minLength": 1},
+        "start": {"type": "integer", "minimum": 1}, "end": {"type": "integer", "minimum": 1},
+        "section": {"type": "string", "minLength": 1}, "quote": {"type": "string", "minLength": 1}}}}
+  },
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "name", "code", "point_of_view", "level", "level_reason", "parts", "connections", "data_types", "users", "confirmed_by_user"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1}, "name": {"$ref": "#/$defs/name"},
+    "code": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{1,9}$", "description": "Start of each threat ID"},
+    "point_of_view": {"enum": ["provider", "customer"]}, "level": {"type": "integer", "enum": [2, 3, 4]},
+    "level_reason": {"type": "object", "additionalProperties": false, "required": ["text", "basis", "evidence"], "properties": {
+      "text": {"type": "string", "minLength": 1}, "basis": {"$ref": "#/$defs/basis"}, "evidence": {"$ref": "#/$defs/evidence"}}},
+    "cannot_break_down": {"type": "object", "description": "Only for a level 4 target that cannot be broken down: why, and that the user agrees to a high-level model. It is then one part with all services",
+      "additionalProperties": false, "required": ["text", "basis", "evidence", "confirmed_by_user"], "properties": {
+        "text": {"type": "string", "minLength": 1}, "basis": {"$ref": "#/$defs/basis"}, "evidence": {"$ref": "#/$defs/evidence"},
+        "confirmed_by_user": {"type": "boolean", "description": "true only after the user has agreed to this reason"}}},
+    "parts": {"type": "array", "minItems": 1, "description": "Level 2: one. Levels 3 and 4: one for each group of 1 to 5 services", "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "archetypes", "platforms", "services", "basis", "evidence"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"},
+        "archetypes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}, "description": "IDs in archetypes.json"},
+        "platforms": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "description": "As in attacks.json, without Any. Empty if it uses none of them"},
+        "services": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/name"}},
+        "basis": {"$ref": "#/$defs/basis"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "connections": {"type": "array", "description": "Each pair of parts with flows between them, once, in either direction", "items": {
+      "type": "object", "additionalProperties": false, "required": ["from", "to", "basis", "evidence"], "properties": {
+        "from": {"type": "string"}, "to": {"type": "string"}, "basis": {"$ref": "#/$defs/basis"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "data_types": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "kind", "basis", "evidence"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["phi", "phr", "cardholder", "credentials", "pii", "pii-contact", "internal", "public", "unknown"],
+          "description": "Sets how severe a threat to it is. credentials includes keys, pii-contact is only basic contact details, and unknown counts as the most sensitive"},
+        "basis": {"$ref": "#/$defs/basis"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "users": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "basis", "evidence"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"}, "basis": {"$ref": "#/$defs/basis"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "confirmed_by_user": {"type": "boolean", "description": "true only after the user has agreed to the scope, archetypes, data types and their kinds, and users"}
+  }
+}

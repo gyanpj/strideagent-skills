@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Question bank",
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "question_bank_version", "questions"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "question_bank_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "id_digests": {"type": "object", "additionalProperties": false, "required": ["questions"], "properties": {
+      "questions": {"type": "string", "pattern": "^[0-9]+:[0-9a-f]{64}$"}}},
+    "questions": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "question", "question_set", "ask_when", "domain", "needed_before_start",
+        "where_to_look", "attacks", "can_be_inferred", "infer_from", "if_nobody_knows",
+        "ask_the_team", "review"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^(CORE|WEB|BACK|CLOUD|SELF|AI|CICD|SCORE)-[0-9]{2,3}$"},
+        "question": {"type": "string", "minLength": 1},
+        "question_set": {"enum": ["Core (every target)", "Web apps, web services, and APIs",
+          "Backend, event-driven, and data pipelines", "Cloud, Kubernetes, and control planes",
+          "Self-hosted and clustered software", "AI/LLM and agentic",
+          "Build and deployment (CI/CD)", "Severity scoring"]},
+        "ask_when": {"type": "string", "minLength": 1},
+        "domain": {"enum": ["0. Purpose and context", "1. Data classification", "2. Exposure",
+          "3. Authentication", "4. Authorization", "5. Tenant isolation", "6. Data at rest",
+          "7. Transport security", "8. Secrets and key management", "9. Network security",
+          "10. Input validation and application security", "11. Audit logging and detection",
+          "12. Availability and recovery", "13. Configuration and patching",
+          "14. Support and maintenance", "15. OS and platform security",
+          "16. Vehicle and automated driving"]},
+        "needed_before_start": {"type": "boolean"},
+        "must_be_answered": {"type": "boolean", "const": true, "description": "Present only if the threat model cannot start without an answer. Then if_nobody_knows begins with Stop"},
+        "where_to_look": {"type": "string"},
+        "attacks": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "can_be_inferred": {"enum": ["Yes", "Partly", "No"]},
+        "infer_from": {"type": "string"}, "if_nobody_knows": {"type": "string"},
+        "ask_the_team": {"enum": ["Only if not found", "Usually"]},
+        "review": {"enum": ["To review", "Reviewed", "Keep", "Change", "Remove"]}
+      }
+    }}
+  }
+}

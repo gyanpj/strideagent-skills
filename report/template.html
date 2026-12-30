@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DvXa1uycRnmuQkqm1QlsD9S6RYyVHW0i3c26Mrx7ZO0='; style-src 'sha256-pbjwSW3VCOMm9728XQbWQYX/hYtZclQGsiHr/rWeUrU='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StrideAgent threat model</title>
+<style>
+:root { color-scheme: light dark; --text: #1a1a1a; --back: #ffffff; --soft: #f2f2f2; --line: #767676; --alert: #a40000; --warn: #6b4700; }
+@media (prefers-color-scheme: dark) {
+  :root { --text: #ececec; --back: #141414; --soft: #242424; --line: #8c8c8c; --alert: #ff9d9d; --warn: #ffd27a; }
+}
+body { font-family: system-ui, sans-serif; line-height: 1.45; color: var(--text); background: var(--back); max-width: 70rem; margin: 0 auto; padding: 1rem; overflow-wrap: anywhere; }
+a { color: inherit; }
+nav a { margin-right: 1rem; display: inline-block; }
+.skip { position: absolute; left: -999em; }
+.skip:focus { position: static; }
+:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+.notice { border: 3px solid var(--warn); padding: 0.5rem 1rem; margin: 1rem 0; }
+.alert { color: var(--alert); font-weight: bold; }
+.wide { overflow-x: auto; margin: 0.5rem 0 1.5rem; }
+summary { cursor: pointer; font-weight: bold; margin: 0.5rem 0; }
+table { border-collapse: collapse; width: 100%; }
+caption { text-align: left; font-weight: bold; padding: 0.25rem 0; }
+th, td { border: 1px solid var(--line); padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; overflow: hidden; }
+th { background: var(--soft); overflow-wrap: normal; }
+td { min-width: 5.5em; }
+ul { margin: 0; padding-left: 1.2rem; }
+pre { white-space: pre-wrap; margin: 0.25rem 0; background: var(--soft); padding: 0.25rem 0.5rem; }
+#blank { display: none; }
+.drawing svg { display: block; font: 12px ui-monospace, Menlo, Consolas, monospace; }
+.drawing text { fill: var(--text); }
+.drawing .alert { fill: var(--alert); }
+.zone { fill: var(--soft); }
+.box { fill: var(--back); stroke: var(--line); }
+.flow { fill: none; stroke: var(--text); }
+.head { fill: var(--text); }
+.boundary { fill: none; stroke: var(--warn); stroke-width: 2; stroke-dasharray: 6 4; }
+.threat { border-left: 0.4rem solid var(--line); padding-left: 0.75rem; margin-bottom: 1.5rem; }
+.Critical, .High { border-left-color: var(--alert); }
+.Medium { border-left-color: var(--warn); }
+@media screen {
+  #drawings .wide { width: calc(100vw - 3rem); margin-left: calc(50% - 50vw + 1.5rem); }
+}
+@media print {
+  :root { --text: #000000; --back: #ffffff; --soft: #eeeeee; --line: #555555; --alert: #8b0000; --warn: #5c3d00; }
+  body { max-width: none; padding: 0; font-size: 10pt; }
+  nav, .skip { display: none; }
+  .wide { overflow: visible; padding-right: 1px; }
+  td { min-width: 4.5em; }
+  .drawing svg { max-width: 100%; max-height: 22cm; width: auto; height: auto; }
+  thead { display: table-header-group; }
+  tr, .threat, .notice { break-inside: avoid; }
+  h2, h3, caption, .lead { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#threats">Skip to the threats</a>
+<noscript><p class="notice">This report needs JavaScript. Turn it on for this file, or open threats.csv or results.json, which are in the same folder.</p></noscript>
+<header id="top"></header>
+<nav id="sections" aria-label="Sections">
+<a href="#summary">Summary</a> <a href="#diagrams">Diagrams</a> <a href="#threats">Threats</a> <a href="#informational">Informational</a>
+<a href="#assumptions">Assumptions</a> <a href="#domains">Domains</a> <a href="#details">Supporting details</a>
+</nav>
+<main>
+<section id="summary"><h2>Summary</h2></section>
+<section id="diagrams"><h2>Data flow and trust boundaries</h2>
+<div id="drawings"><svg id="blank"></svg></div>
+</section>
+<section id="threats"><h2>Threats</h2></section>
+<section id="informational"><h2>Informational items</h2></section>
+<section id="assumptions"><h2>Assumptions and missing artifacts</h2></section>
+<section id="domains"><h2>Domain results</h2></section>
+<section id="details"><h2>Supporting details</h2></section>
+</main>
+<script type="application/json" id="results">__RESULTS__</script>
+<script>
+"use strict";
+// Every text comes from the data, which is not trusted: it is only ever set as text, never as HTML.
+const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+const LEVELS = ["Critical", "High", "Medium", "Low", "None", "Informational"];
+const MEANING = {
+  Partial: "Some checks were not done, so threats may be missing.",
+  Preliminary: "Some code, documents, or other input is missing, so results can change.",
+  Complete: "Every attack on the list has a result. This does not prove that the system is safe."
+};
+// The gaps of the system model, in plain words.
+const GAPS = {
+  "transport is clear": "Not encrypted on the way",
+  "transport is unknown": "Not known whether it is encrypted on the way",
+  "authentication_check is none": "No login check",
+  "authentication_check is unknown": "Not known whether a login is checked",
+  "authorization_check is none": "No access check",
+  "authorization_check is unknown": "Not known whether access is checked",
+  "encryption is none": "Stored data is not encrypted",
+  "encryption is unknown": "Not known whether stored data is encrypted",
+  "key_location is elsewhere": "Encryption key is not kept in a key vault or key service",
+  "key_location is unknown": "Not known where the encryption key is kept",
+  "key_location is none": "No safe place for the encryption key is named",
+  "security logs to a SIEM: no": "Security events are not sent to monitoring",
+  "security logs to a SIEM: unknown": "Not known whether security events are sent to monitoring"
+};
+const CHECKS = {yes: "checked", none: "no check", unknown: "not known"};
+const TRANSPORT = {tls: "encrypted (TLS)", mtls: "encrypted, both sides proven (mTLS)",
+  clear: "not encrypted", unknown: "encryption not known"};
+
+function safe(value) {
+  return String(value).replace(HIDDEN, mark => "\\u" + mark.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
+// content is a text, a node, or a list of these. Each text of a list gets its own line.
+function el(tag, content, attributes) {
+  const node = document.createElement(tag);
+  for (const name in attributes) node.setAttribute(name, safe(attributes[name]));
+  if (Array.isArray(content)) {
+    for (const item of content) node.appendChild(item instanceof Node ? item : el("div", item));
+  } else if (content instanceof Node) {
+    node.appendChild(content);
+  } else if (content !== undefined) {
+    node.textContent = safe(content);
+  }
+  return node;
+}
+
+function put(id, ...nodes) {
+  const place = document.getElementById(id);
+  for (const node of nodes) place.appendChild(node);
+}
+
+function list(items) {
+  return items.length ? el("ul", items.map(item => el("li", item))) : "None";
+}
+
+function wide(label, table) {
+  return el("div", table, {class: "wide", role: "region", tabindex: "0", "aria-label": label});
+}
+
+// A table that needs no scrolling is no stop for the keyboard, and no landmark.
+function fit() {
+  for (const box of document.querySelectorAll(".wide")) {
+    const scrolls = box.scrollWidth > box.clientWidth;
+    for (const [name, value] of [["role", "region"], ["tabindex", "0"]]) {
+      if (scrolls) box.setAttribute(name, value);
+      else box.removeAttribute(name);
+    }
+  }
+}
+
+// Where the AI tool looked, and on what a result depends.
+function looked(item) {
+  return (item.searched || []).map(text => "Searched: " + text)
+    .concat((item.conditions || []).map(text => "Condition: " + text));
+}
+
+// The first cell of each row is its heading.
+function table(caption, headings, rows) {
+  if (!rows.length) return el("p", caption + ": none.");
+  const head = el("tr", headings.map(name => el("th", name, {scope: "col"})));
+  const body = rows.map(row => el("tr", row.map(
+    (cell, at) => el(at ? "td" : "th", cell, at ? {} : {scope: "row"}))));
+  return wide(caption, el("table", [el("caption", caption), el("thead", head), el("tbody", body)]));
+}
+
+function facts(caption, rows) {
+  return table(caption, ["Field", "Value"], rows);
+}
+
+function names(records, key = "id") {
+  const found = new Map(records.map(item => [item[key], item.name || item.title]));
+  return value => found.has(value) ? found.get(value) + " (" + value + ")" : String(value);
+}
+
+function where(entry) {
+  return entry.flow === undefined ? "component " + entry.component : "flow " + entry.flow;
+}
+
+function proof(items) {
+  return list(items.map(item => {
+    const place = item.start === undefined ? "section " + item.section : "lines " + item.start + " to " + item.end;
+    const about = item.attack_id || (item.flow || item.component ? where(item) : "");
+    const note = item.compared ? "" : " (quote not compared: PDF, Office, or image file)";
+    return [el("div", (about ? about + ": " : "") + item.source + ": " + item.path + ", " + place + note),
+      el("pre", item.quote)];
+  }));
+}
+
+function order(one, other) {
+  return LEVELS.indexOf(one.level) - LEVELS.indexOf(other.level) || other.score - one.score
+    || Number(one.id.split("-").pop()) - Number(other.id.split("-").pop());
+}
+
+function severity(threat) {
+  const lines = [el("div", "Severity: " + threat.level + (threat.temporary_level ? " (temporary level)" : ""))];
+  if (threat.temporary_level) lines.push(el("div", "Calculated: " + threat.score + ", " + threat.rating));
+  if (threat.people_can_be_harmed) lines.push(el("div", "PEOPLE MAY BE HARMED", {class: "alert"}));
+  if (threat.needs_safety_review) lines.push(el("div", "Needs safety review", {class: "alert"}));
+  return lines;
+}
+
+function counted(number, word) {
+  return number + " " + word + (number === 1 ? "" : "s");
+}
+
+// Level "None" is shown only if there is one.
+function shownLevels(counts) {
+  return LEVELS.filter(level => level !== "None" || counts.None);
+}
+
+function mayHarm(data) {
+  return data.threats.filter(item => item.people_can_be_harmed || item.needs_safety_review).map(item => item.id);
+}
+
+// The first screen. Someone who is not a security expert must understand it.
+function heading(data, sorted) {
+  const drafts = data.draft, harm = mayHarm(data);
+  const open = data.questions.filter(item => item.state === "unanswered").length;
+  const found = [el("h1", "Threat model: " + data.scope.name),
+    el("p", "This file describes real weaknesses. Do not commit it to a public repository.", {class: "notice"})];
+  if (drafts.severity_ratings.length || drafts.attacks.length || drafts.archetypes.length || drafts.temporary_levels.length) {
+    found.push(el("p", "These are drafts: no security expert has reviewed the severity ratings, levels, or attack list used here. Check each result.", {class: "notice"}));
+  }
+  found.push(el("div", [el("strong", "Label: " + data.labels.join(" and ")),
+    ...data.labels.map(label => el("div", MEANING[label])),
+    ...(data.reasons.length ? [list(data.reasons.map(item => item.label + ": " + item.reason))] : [])], {class: "notice"}));
+  if (data.scope.high_level) {
+    const why = data.scope.cannot_break_down;
+    found.push(el("p", "High-level only, because this target cannot be broken down: " + why.text + " (" + why.basis + ")", {class: "notice"}));
+  }
+  const levels = shownLevels(data.counts).filter(level => data.counts[level]).map(level => data.counts[level] + " " + level);
+  const glance = [counted(sorted.length, "threat") + " found. A threat is a way the system could be attacked."
+    + (levels.length ? " By severity: " + levels.join(", ") + "." : "")];
+  if (sorted.length) glance.push("Start with " + sorted[0].id + ": " + sorted[0].title);
+  if (harm.length) glance.push("People may be harmed: check " + harm.join(", ") + " with special care.");
+  if (data.counts.repeats) glance.push(counted(data.counts.repeats, "repeat") + " of these threats are listed inside them.");
+  if (open) glance.push("Questions still open: " + open + ". Assumptions were made in their place.");
+  found.push(el("div", [el("strong", "At a glance"), list(glance)]));
+  put("top", ...found);
+}
+
+function summary(data) {
+  const scope = data.scope, counts = data.counts;
+  const harm = mayHarm(data);
+  put("summary",
+    table("Threats by level", ["Level", "Threats"], shownLevels(counts).map(level => [level, counts[level]])),
+    facts("Other counts", [["Threats with a temporary level", counts.temporary_levels],
+      ["Informational items", counts.informational_items],
+      ["Quotes of PDF, Office, or image files that were not compared", counts.quotes_not_compared],
+      ["Skipped files and folders", counts.skipped_files],
+      ["Threats that may harm people", harm.join(", ") || "None"]]),
+    facts("Scope", [["Target", scope.name + " (" + scope.code + ")"],
+      ["Scope level", scope.level + ": " + scope.level_reason.text + " (" + scope.level_reason.basis + ")"],
+      ["Point of view", scope.point_of_view],
+      ["Folders", scope.sources.map(item => item.id + " (" + item.kind + ")").join(", ")],
+      ["Parts", list(scope.parts.map(part => part.name + " (" + part.id + ", " + part.basis + "). Archetypes: "
+        + part.archetypes.join(", ") + ". Platforms: " + (part.platforms.join(", ") || "none") + ". Services: " + part.services.join(", ")))],
+      ["Connections", list(scope.connections.map(item => item.from + " and " + item.to + " (" + item.basis + ")"))],
+      ["Data types", list(scope.data_types.map(item => item.name + ": " + item.kind + " (" + item.basis + ")"))],
+      ["Users", list(scope.users.map(item => item.name + " (" + item.basis + ")"))]]),
+    facts("Versions", [["AI model", data.model.ai_model], ["StrideAgent", data.program_version],
+      ["Attack catalog", data.catalog.version], ["Question bank", data.question_bank.version]]));
+}
+
+// Drawing rule 5: what the diagrams show, as tables.
+function diagrams(data) {
+  const model = data.model;
+  const component = names(model.components), zone = names(model.zones), kind = names(data.scope.data_types);
+  const gap = item => el("div", "GAP: " + GAPS[item.problem] + " (" + (item.threats.join(", ") || "no threat yet") + ")", {class: "alert"});
+  const gapsOf = test => data.gaps.filter(test).map(gap);
+  const stored = name => model.stores.filter(item => item.component === name).map(item =>
+    "Holds " + (item.data_types.map(kind).join(", ") || "no data") + ". Encryption: " + item.encryption + ". Key: " + item.key_location)
+    .concat(model.encryption_at_rest.filter(item => item.component === name).map(item =>
+      "Encryption stops: " + (item.stops.join(", ") || "nobody listed") + ". Does not stop: " + (item.does_not_stop.join(", ") || "nobody listed")));
+  put("diagrams",
+    table("Components", ["Component", "Kind", "Zone", "Part", "Sends security events to monitoring", "Data at rest", "Gaps"], model.components.map(item => [
+      component(item.id), item.kind, zone(item.zone), item.part, item.siem, stored(item.id), gapsOf(one => one.component === item.id)])),
+    table("Flows", ["Flow", "From and to", "Use case and data", "Protocol, port, transport", "Login and access check", "Found in", "Gaps"],
+      model.flows.map(item => [item.number, [component(item.from), "to " + component(item.to)],
+        [item.use_case, "Data: " + (item.data_types.map(kind).join(", ") || "none listed")],
+        item.protocol + ", " + item.port + ", " + TRANSPORT[item.transport],
+        ["Login: " + item.authentication + " (" + CHECKS[item.authentication_check] + ")",
+          "Access: " + item.authorization + " (" + CHECKS[item.authorization_check] + ")"],
+        item.found_in, gapsOf(one => one.flow === item.number)])),
+    table("Trust boundaries", ["Boundary", "Name", "Zones", "Flows", "Controls", "Gaps"], model.boundaries.map(item => [
+      item.id, item.name, item.zones.map(zone).join(" and "), item.flows.join(", "), list(item.controls),
+      gapsOf(one => item.flows.includes(one.flow))])),
+    table("Use of public-key cryptography", ["Use", "Algorithm", "Broken by a quantum computer", "Flows"],
+      model.public_key_use.map(item => [item.use, item.algorithm, item.quantum_vulnerable ? "yes" : "no", item.flows.join(", ")])));
+}
+
+// TR1: the same fields in the same order.
+function threats(data, sorted) {
+  if (!sorted.length) put("threats", el("p", "No threats were found. Read the label and the domain results."));
+  for (const threat of sorted) {
+    const head = el("tr", [el("th", threat.id, {scope: "row"}), el("td", "Attacker: " + threat.attacker), el("td", severity(threat))]);
+    const rows = [["Title", threat.title], ["Description", threat.description], ["Impact", threat.impact],
+      ["Mitigation/Resolution", threat.mitigation], ["Threat Type", threat.stride]].map(
+      ([name, value]) => el("tr", [el("th", name, {scope: "row"}), el("td", value, {colspan: "2"})]));
+    const box = [el("h3", threat.id + ": " + threat.level + (threat.temporary_level ? " (temporary)" : "")),
+      wide("Threat " + threat.id, el("table", el("tbody", [head, ...rows]), {"aria-label": "Threat " + threat.id}))];
+    // Also what only a merged finding asks of others.
+    const actions = [threat, ...threat.also_found].map(view => view.other_party_action).filter(Boolean);
+    for (const action of new Set(actions)) box.push(el("p", "A customer or third party must also: " + action));
+    if (threat.also_found.length) {
+      const title = names(data.attacks);
+      box.push(el("p", "This weakness also appears as these attacks: "
+        + [...new Set(threat.also_found.flatMap(view => view.attack_ids))].map(title).join(", ")
+        + ". It is counted once. Each finding, also under Supporting details:"),
+      list(threat.also_found.map(view => view.title + " (" + view.status + ", component " + view.component
+        + ", " + view.level + ", score " + view.score + ")")));
+      if (threat.status !== "confirmed" && threat.also_found.some(view => view.status === "confirmed")) {
+        box.push(el("p", "This threat is shown as " + threat.status + ", but the same weakness is confirmed in "
+          + "a finding listed here.", {class: "alert"}));
+      }
+    }
+    put("threats", el("article", box, {class: "threat " + threat.level}));
+  }
+}
+
+function informational(data) {
+  put("informational", table("Informational items", ["Attack", "Title", "Part", "Owner", "Assumption", "Reason and evidence"],
+    data.informational.map(item => [item.attack_id, item.title, item.part, item.owner, item.assumption,
+      [el("div", item.reason || ""), ...looked(item).map(text => el("div", text)),
+        el("div", proof(item.evidence || []))]])));
+}
+
+function assumptions(data) {
+  const missing = (data.model.missing_artifacts || []).concat(
+    data.reasons.filter(item => item.label === "Preliminary" && !item.reason.startsWith("missing:")).map(item => item.reason));
+  const main = data.assumptions.slice(0, data.main_assumptions), rest = data.assumptions.slice(data.main_assumptions);
+  put("assumptions", el("h3", "Missing artifacts"), el("div", list(missing)),
+    el("h3", "Assumptions that matter most"), el("div", list(main)));
+  if (rest.length) {
+    put("assumptions", el("details", [el("summary", counted(rest.length, "other assumption")), list(rest)]));
+  }
+}
+
+function domains(data) {
+  put("domains", table("The 16 security domains", ["Domain", "Result", "Attack results", "Threats", "Reason"],
+    data.domains.map(item => [item.domain, item.result,
+      Object.entries(item.attacks).filter(([, count]) => count).map(
+        ([kind, count]) => kind === "threat" ? counted(count, kind) : count + " " + kind).join(", ") || "none",
+      item.threats.join(", ") || "none", item.reason])));
+}
+
+// What was found about one threat, and by each other finding that was merged into it.
+function evidenceRows(view, attack) {
+  return [["Status and confidence", view.status + ", " + view.confidence + " confidence"],
+    ["Evidence", proof(view.evidence)], ["Why", list(view.reasons)], ["Searched", list(view.searched)],
+    ["Conditions", list(view.conditions)], ["Catalog attack", list(view.attack_ids.map(attack))],
+    ["Users or records affected", view.affected], ["Fix owner", view.fix_owner]];
+}
+
+function details(data, sorted) {
+  const attack = names(data.attacks), kind = names(data.scope.data_types);
+  for (const threat of sorted) {
+    const location = [threat.component + " (part " + threat.part + ")",
+      "Flows: " + (threat.flows.join(", ") || "none"), "Trust boundaries: " + (threat.boundaries.join(", ") || "none")];
+    const rows = [["CVSS v4.0", [threat.score + " (" + threat.rating + "), " + threat.metric_groups, threat.vector,
+      threat.cr_assumed ? "The confidentiality requirement is assumed to be High" : ""]],
+      ["Location", location], ["Data types", threat.data_types.map(kind).join(", ") || "none listed"],
+      ["Gaps", list(data.gaps.filter(one => one.threats.includes(threat.id)).map(one => where(one) + ": " + GAPS[one.problem]))],
+      ...evidenceRows(threat, attack)];
+    threat.also_found.forEach((view, at) => rows.push(["Also found " + (at + 1),
+      [el("strong", view.title), el("div", "Attacker: " + view.attacker), el("div", "Description: " + view.description),
+        el("div", "Impact: " + view.impact), el("div", "Mitigation: " + view.mitigation), el("div", "Threat type: " + view.stride),
+        el("div", view.other_party_action ? "A customer or third party must also: " + view.other_party_action : ""),
+        el("div", view.vector), facts("Proof of this finding", evidenceRows(view, attack))]]));
+    put("details", el("h3", "Proof for " + threat.id), facts("Supporting details of " + threat.id, rows));
+  }
+  put("details",
+    table("Other attack results", ["Attacks", "Part", "Result", "Reason", "Searched and conditions", "Evidence"],
+      data.other_results.map(item => [list(item.attack_ids.map(attack)), item.part, item.result, item.reason || "",
+        list(looked(item)), proof(item.evidence || [])])),
+    table("Questions and answers", ["Question", "Asked", "State", "Answer or what counts", "Evidence"],
+      data.questions.map(item => [item.id, item.question, item.state + (item.basis ? " (" + item.basis + ")" : ""),
+        item.text, proof(item.evidence || [])])),
+    el("h3", "Evidence of the system model"), el("div", proof(data.model_evidence)),
+    table("Skipped files and folders (" + data.skipped.total + " in all, " + data.skipped.listed.length + " listed)",
+      ["Path", "Folder of the scan", "Reason"], data.skipped.listed.map(item => [
+        item.path + (item.folder ? " (a folder)" : "") + (item.path_changed ? " (name changed in this list)" : ""), item.source, item.reason])),
+    facts("Skipped, by reason", data.skipped.reasons.map(item => [item.reason, item.count])),
+    facts("Drafts", Object.entries(data.draft).map(([name, values]) => [name, values.join(", ") || "none"])),
+    facts("Inputs, by SHA-256", ["target", "model", "findings", "answers"].filter(name => data[name + "_sha256"])
+      .map(name => [name, data[name + "_sha256"]])));
+}
+
+// The diagrams. Zones are columns, components are rows, and every line runs in the gaps between
+// them. Each flow has its own track, and its label stands above it, so nothing overlaps.
+const WIDTH = 26, CELL = 7.2, LINE = 15, BOX = 200, PORT = 14, TRACK = 8, SLOT = 44, EDGE = 10;
+const SHORT = {tls: "TLS", mtls: "mTLS", clear: "clear text", unknown: "transport unknown"};
+const ZONES = ["internet", "edge", "application", "data", "third-party", "support"];
+// East Asian text and emoji take two cells of the monospace font.
+const DOUBLE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u;
+
+function cells(text) {
+  let count = 0;
+  for (const mark of text) count += /\p{M}/u.test(mark) ? 0 : DOUBLE.test(mark) ? 2 : 1;
+  return count;
+}
+
+// Lines of at most WIDTH cells. What does not fit ends with "…", and is whole in the tables.
+function wrap(value, most = 2, style = "") {
+  const lines = [""];
+  // Stacked accent marks would reach into the line above.
+  for (const word of safe(value).replace(/(\p{M}\p{M})\p{M}+/gu, "$1").split(" ").filter(Boolean)) {
+    let space = lines[lines.length - 1] ? " " : "";
+    if (space && cells(lines[lines.length - 1] + " " + word) > WIDTH) {
+      lines.push("");
+      space = "";
+    }
+    lines[lines.length - 1] += space;
+    for (const mark of word) {
+      if (cells(lines[lines.length - 1] + mark) > WIDTH) lines.push("");
+      lines[lines.length - 1] += mark;
+    }
+  }
+  if (lines.length > most) {
+    lines.length = most;
+    let last = Array.from(lines[most - 1]);
+    while (cells(last.join("")) >= WIDTH) last.pop();
+    lines[most - 1] = last.join("") + "…";
+  }
+  return lines.map(text => ({text, style}));
+}
+
+// The IDs come first, so that a long text cannot push them out.
+function gapLines(found) {
+  return found.flatMap(one => wrap(
+    "gap (" + (one.threats.join(", ") || "no threat yet") + "): " + GAPS[one.problem], 5, "alert"));
+}
+
+function componentBox(data, item, trust, part) {
+  const kind = new Map(data.scope.data_types.map(one => [one.id, one.name]));
+  const lines = [...wrap(item.name, 3), ...wrap(item.kind + (part && item.part !== part ? ", part " + item.part : ""))];
+  if (!trust) {
+    for (const store of data.model.stores.filter(one => one.component === item.id)) {
+      lines.push(...wrap("holds: " + (store.data_types.map(id => kind.get(id) || id).join(", ") || "no data")),
+        ...wrap("encryption: " + store.encryption), ...wrap("key: " + store.key_location));
+    }
+    if (item.kind !== "user" && item.kind !== "external") lines.push(...wrap("sends to monitoring: " + item.siem));
+    lines.push(...gapLines(data.gaps.filter(one => one.component === item.id)));
+  }
+  const desks = data.model.zones.filter(zone => zone.type === "support");
+  if (desks.length > 1) {  // they share one row, so each box names its own
+    for (const zone of desks.filter(one => one.id === item.zone)) lines.push(...wrap("zone: " + zone.name));
+  }
+  return {id: item.id, zone: item.zone, lines};
+}
+
+// B13: a flow that comes from a user or a third party also says what it is for, and how.
+function flowLink(data, flow, trust, entry) {
+  const crossed = data.model.boundaries.filter(one => one.flows.includes(flow.number)).map(one => one.id);
+  const lines = wrap(flow.number + " · " + (trust ? "crosses " + crossed.join(", ") : SHORT[flow.transport]));
+  if (entry) {
+    lines.push(...wrap(flow.use_case),
+      ...wrap("port " + flow.port + (trust ? ", " + SHORT[flow.transport] : "") + ", " + flow.protocol),
+      ...wrap("login: " + flow.authentication));
+  }
+  if (flow.found_in !== "both") lines.push(...wrap("found only in " + flow.found_in));
+  lines.push(...gapLines(data.gaps.filter(one => one.flow === flow.number)));
+  return {from: flow.from, to: flow.to, lines};
+}
+
+// Components in the order that flows reach them.
+function reached(components, flows) {
+  const order = new Set();
+  for (const flow of [...flows].sort((one, other) => one.number - other.number)) order.add(flow.from).add(flow.to);
+  for (const item of components) order.add(item.id);
+  const byId = new Map(components.map(item => [item.id, item]));
+  return Array.from(order, id => byId.get(id)).filter(Boolean);
+}
+
+// One data flow or trust boundary diagram, of the whole model or of one part and its neighbors.
+function zoneView(data, trust, part) {
+  const model = data.model;
+  const byId = new Map(model.components.map(item => [item.id, item]));
+  const type = new Map(model.zones.map(zone => [zone.id, zone.type]));
+  let flows = model.flows, components = model.components;
+  if (part) {
+    flows = flows.filter(flow => byId.get(flow.from).part === part || byId.get(flow.to).part === part);
+    const near = new Set(flows.flatMap(flow => [flow.from, flow.to]));
+    components = components.filter(item => item.part === part || near.has(item.id));
+  }
+  const present = new Set(components.map(item => item.zone));
+  const zones = model.zones.filter(zone => present.has(zone.id))
+    .sort((one, other) => ZONES.indexOf(one.type) - ZONES.indexOf(other.type));
+  const crossing = flow => byId.get(flow.from).zone !== byId.get(flow.to).zone;
+  const enters = item => item.kind === "user" || item.kind === "external"
+    || type.get(item.zone) === "internet" || type.get(item.zone) === "third-party";
+  return {
+    zones: zones.map(zone => ({id: zone.id, support: zone.type === "support",
+      name: zone.name, lines: [...wrap(zone.name, 2), ...wrap("(" + zone.type + ")")]})),
+    boxes: reached(components, flows).map(item => componentBox(data, item, trust, part)),
+    links: flows.filter(flow => !trust || crossing(flow))
+      .map(flow => flowLink(data, flow, trust, enters(byId.get(flow.from)))),
+    boundaries: trust ? model.boundaries.filter(one => one.zones.every(zone => present.has(zone))) : [],
+  };
+}
+
+// B8: one box for each part, and one for each user, because each has its own way in.
+function overview(data) {
+  const model = data.model;
+  const key = item => item.kind === "user" ? item.id : "part " + item.part;
+  const keys = new Map(model.components.map(item => [item.id, key(item)]));
+  const boxes = [], links = new Map();
+  const threats = gaps => [...new Set(gaps.flatMap(one => one.threats))];
+  const note = gaps => gaps.length
+    ? wrap("gap: " + gaps.length + " (" + (threats(gaps).join(", ") || "no threat yet") + ")", 4, "alert") : [];
+  for (const id of new Set(keys.values())) {
+    const members = model.components.filter(item => keys.get(item.id) === id);
+    const user = members[0].kind === "user";
+    const part = data.scope.parts.find(one => one.id === members[0].part);
+    const inside = data.gaps.filter(one => one.component !== undefined ? keys.get(one.component) === id
+      : model.flows.some(flow => flow.number === one.flow && keys.get(flow.from) === id && keys.get(flow.to) === id));
+    boxes.push({id, zone: user ? "users" : "parts", lines: [...wrap(user ? members[0].name : part.name, 3),
+      ...wrap(user ? "user" : counted(members.length, "component")), ...note(inside)]});
+  }
+  for (const flow of model.flows) {
+    const from = keys.get(flow.from), to = keys.get(flow.to), pair = JSON.stringify([from, to]);
+    if (from === to) continue;
+    if (!links.has(pair)) links.set(pair, {from, to, numbers: []});
+    links.get(pair).numbers.push(flow.number);
+  }
+  return {
+    zones: [{id: "users", lines: wrap("Users")}, {id: "parts", lines: wrap("Parts")}],
+    boxes,
+    links: Array.from(links.values(), link => ({from: link.from, to: link.to, lines: [
+      ...wrap((link.numbers.length === 1 ? "flow " : "flows ") + link.numbers.join(", "), 3),
+      ...note(data.gaps.filter(one => link.numbers.includes(one.flow)))]})),
+    boundaries: [],
+  };
+}
+
+function shape(parent, tag, attributes) {
+  const node = document.createElementNS(document.getElementById("blank").namespaceURI, tag);
+  for (const name in attributes) node.setAttribute(name, attributes[name]);
+  parent.appendChild(node);
+  return node;
+}
+
+// textLength keeps each line as wide as it was counted, whatever font draws it.
+function write(parent, lines, x, y) {
+  lines.forEach((line, at) => {
+    shape(parent, "text", {x, y: y + at * LINE + 11, class: line.style,
+      textLength: Math.max(cells(line.text), 1) * CELL, lengthAdjust: "spacingAndGlyphs"}).textContent = line.text;
+  });
+}
+
+// Where everything goes. Support zones are a row at the bottom, all others are columns.
+function place(view) {
+  const columns = view.zones.filter(zone => !zone.support);
+  const count = Math.max(columns.length, 1);
+  const boxes = new Map(), filled = new Array(count).fill(0);
+  let support = 0;
+  for (const box of view.boxes) {
+    const at = columns.findIndex(zone => zone.id === box.zone);
+    boxes.set(box.id, Object.assign(box, {column: at, ports: [0, 0]}));
+  }
+  const main = Math.max(0, ...view.boxes.filter(box => box.column >= 0).map(box => ++filled[box.column]));
+  filled.fill(0);
+  for (const box of view.boxes) {
+    if (box.column >= 0) box.row = filled[box.column]++;
+    else {
+      box.row = main + Math.floor(support / count);
+      box.column = support++ % count;
+    }
+  }
+  // Gap n is left of column n. It holds the tracks from its left, the boundaries, then those from
+  // its right.
+  const gaps = Array.from({length: count + 1}, () => ({left: 0, right: 0, boundaries: []}));
+  for (const link of view.links) {
+    const from = boxes.get(link.from), to = boxes.get(link.to);
+    const rightward = from.column <= to.column;
+    link.ends = [[from, rightward ? 0 : 1], [to, rightward ? 1 : 0]].map(([box, side]) => {
+      const gap = box.column + side, track = gaps[gap][side ? "left" : "right"]++;
+      return {box, side, gap, track, port: box.ports[side]++};
+    });
+    link.row = Math.min(from.row, to.row);
+  }
+  const across = [];
+  for (const boundary of view.boundaries) {
+    const at = boundary.zones.map(zone => columns.findIndex(one => one.id === zone));
+    if (at.includes(-1)) across.push(boundary);
+    else gaps[Math.max(...at)].boundaries.push(boundary);
+  }
+  return {columns, count, boxes, main, gaps, across};
+}
+
+function draw(view, title) {
+  const {columns, count, boxes, main, gaps, across} = place(view);
+  const lefts = [];
+  let width = 0;
+  gaps.forEach((gap, at) => {
+    gap.start = width;
+    width += 2 * EDGE + TRACK * (gap.left + gap.right) + Math.max(SLOT * gap.boundaries.length, 16);
+    gap.end = width;
+    if (at < count) {
+      lefts.push(width);
+      width += BOX;
+    }
+  });
+  const picture = document.createElementNS(document.getElementById("blank").namespaceURI, "svg");
+  shape(picture, "title", {}).textContent = safe(title);
+  const back = shape(picture, "g", {});  // zones and boundaries, behind the lines
+  const head = Math.max(3, ...columns.map(zone => zone.lines.length + 1)) * LINE + 8;
+  const rows = Math.max(0, ...Array.from(boxes.values(), box => box.row + 1));
+  let y = head, bottom = 0;
+  for (let row = 0; row < Math.max(rows, main); row++) {
+    if (row === main) {  // the support row starts, with the boundaries around it above it
+      bottom = y;
+      for (const boundary of across) {
+        write(back, wrap(boundary.id), lefts[0], y);
+        shape(back, "path", {class: "boundary", d: "M 4 " + (y + 26) + " C " + width / 3 + " " + (y + 18)
+          + " " + 2 * width / 3 + " " + (y + 34) + " " + (width - 4) + " " + (y + 26)});
+        y += 36;
+      }
+      const names = view.zones.filter(zone => zone.support).map(zone => zone.name);
+      const band = wrap("Support access: " + names.join(", "));
+      write(back, band, lefts[0], y);
+      y += band.length * LINE + 4;
+    }
+    const here = Array.from(boxes.values()).filter(box => box.row === row);
+    let tall = 0;
+    for (const box of here) {
+      box.y = y;
+      box.height = Math.max(box.lines.length * LINE + 10, 17 + PORT * Math.max(...box.ports));
+      tall = Math.max(tall, box.height);
+    }
+    for (const box of here) {
+      const group = shape(picture, "g", {});
+      shape(group, "rect", {class: "box", x: lefts[box.column], y: box.y, width: BOX, height: box.height});
+      write(group, box.lines, lefts[box.column] + 6, box.y + 3);
+    }
+    y += tall + 10;
+    for (const link of view.links.filter(one => one.row === row)) {
+      write(picture, link.lines, lefts[link.ends[0].box.column] + 2, y);
+      link.lane = y + link.lines.length * LINE + 4;
+      y = link.lane + 12;
+    }
+  }
+  const height = y + 4;
+  columns.forEach((zone, at) => {
+    shape(back, "rect", {class: "zone", x: lefts[at] - 6, y: 0, width: BOX + 12, height: bottom || height});
+    write(back, zone.lines, lefts[at], 4);
+  });
+  gaps.forEach(gap => gap.boundaries.forEach((boundary, at) => {
+    const x = gap.start + EDGE + TRACK * gap.left + SLOT * at + SLOT / 2, end = (bottom || height) - 4;
+    const third = (end - head) / 3;
+    write(back, wrap(boundary.id), x - cells(boundary.id) * CELL / 2, 4);
+    shape(back, "path", {class: "boundary", d: "M " + x + " " + (LINE + 10) + " C " + (x + 14) + " " + (head + third)
+      + " " + (x - 14) + " " + (head + 2 * third) + " " + x + " " + end});
+  }));
+  for (const link of view.links) {
+    const [from, to] = link.ends.map(end => {
+      const gap = gaps[end.gap], step = EDGE + TRACK * end.track;
+      return {side: end.side, x: lefts[end.box.column] + BOX * end.side,
+        y: end.box.y + 9 + PORT * end.port, track: end.side ? gap.start + step : gap.end - step};
+    });
+    shape(picture, "path", {class: "flow", d: "M " + from.x + " " + from.y + " H " + from.track
+      + " V " + link.lane + " H " + to.track + " V " + to.y + " H " + to.x});
+    const out = to.side ? 7 : -7;
+    shape(picture, "path", {class: "head", d: "M " + to.x + " " + to.y + " L " + (to.x + out) + " " + (to.y - 3)
+      + " V " + (to.y + 3) + " Z"});
+  }
+  for (const [name, value] of [["viewBox", "0 0 " + width + " " + height], ["width", width], ["height", height],
+    ["role", "img"], ["aria-label", safe(title) + ". The tables below show the same as text."]]) {
+    picture.setAttribute(name, value);
+  }
+  return picture;
+}
+
+function drawings(data) {
+  const show = (view, title, note = "") => put("drawings", el("h3", title),
+    el("p", "An arrow points to the side that is called. The tables below show the same as text." + note, {class: "lead"}), wide(title, el("div", draw(view, title), {class: "drawing"})));
+  const pair = (part, about) => {
+    show(zoneView(data, false, part), "Data flow diagram" + about);
+    show(zoneView(data, true, part), "Trust boundary diagram" + about, " A line can pass other dashed lines "
+      + "on its way. Only the label says which boundary the flow crosses. The table Trust boundaries names the "
+      + "zones of each.");
+  };
+  if (data.model.components.length <= 20) return pair(undefined, "");
+  show(overview(data), "Overview of the parts");
+  for (const part of data.scope.parts) {
+    if (data.model.components.some(item => item.part === part.id)) pair(part.id, ": " + part.name);
+  }
+}
+
+// The system model on its own, for the user to check before the attacks are checked.
+function drawModel(data) {
+  put("top", el("h1", "DRAFT system model: " + data.scope.name),
+    el("p", "No attack has been checked, so this page has no threats. It is not a threat model. Check that both diagrams and their tables are right.", {class: "notice"}),
+    el("p", "This file describes your system. Do not commit it to a public repository.", {class: "notice"}));
+  for (const id of ["sections", "summary", "threats", "informational", "assumptions", "domains", "details"]) {
+    document.getElementById(id).setAttribute("hidden", "");
+  }
+  const missing = data.model.missing_artifacts || [];
+  if (missing.length) put("top", el("p", "Missing, so not looked at. Add what you can:"), list(missing));
+  diagrams(data);
+  drawings(data);
+}
+
+// A closed part must print too.
+window.addEventListener("beforeprint", () => {
+  for (const part of document.querySelectorAll("details")) part.open = true;
+});
+window.addEventListener("resize", fit);
+document.addEventListener("toggle", fit, true);
+
+try {
+  const data = JSON.parse(document.getElementById("results").textContent);
+  if (data.draft_model) {
+    drawModel(data);
+  } else {
+    const sorted = [...data.threats].sort(order);
+    heading(data, sorted);
+    summary(data);
+    diagrams(data);
+    threats(data, sorted);
+    informational(data);
+    assumptions(data);
+    domains(data);
+    details(data, sorted);
+    drawings(data);  // last, so that a fault here loses nothing else
+  }
+  fit();
+} catch (error) {
+  put("top", el("p", "This report could not be drawn completely. Do not rely on it. Open threats.csv or results.json.", {class: "notice alert"}));
+}
+</script>
+</body>
+</html>

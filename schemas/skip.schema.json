@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Files and folders to skip",
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "note", "folders", "files", "secret_files", "always_keep"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1}, "note": {"type": "string"},
+    "folders": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[^/\\\\]+$"}},
+    "files": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[^/\\\\]+$"}},
+    "secret_files": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[^/\\\\]+$"}},
+    "always_keep": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[^/\\\\]+$"}}
+  }
+}

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Copy the plugin into a new temporary folder and print it, or remove such a folder.
+
+A private folder beside the installs holds unfinished copies and one record per install. A record
+names the folder's device and inode, so nothing inside a folder can claim that we created it.
+"""
+import argparse
+import os
+import shutil
+import stat
+import sys
+import tempfile
+from pathlib import Path
+
+from common import inspect_plugin, locked, mode_of, prepare, read_regular, shown
+
+ROOT = Path(__file__).resolve().parent.parent
+PREFIX = "strideagent-dev-"
+
+
+def registry():
+    """Return this user's private folder, created if needed, and refuse one that others control."""
+    folder = Path(tempfile.gettempdir()).resolve() / f"strideagent-registry-{os.getuid()}"
+    if not str(folder).isprintable():  # the last output line must be exactly the install path
+        raise ValueError(f"the temp folder has control characters in its name: {folder}")
+    folder.mkdir(mode=0o700, exist_ok=True)
+    info = folder.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError(f"refusing {folder}: it is not a private folder of this user")
+    return folder
+
+
+def identity(folder):
+    """Return the device and inode of a real folder, or None."""
+    info = os.lstat(folder) if stat.S_ISDIR(mode_of(folder)) else None
+    return info and f"{info.st_dev}:{info.st_ino}".encode()
+
+
+def is_recorded(record, folder):
+    """Tell whether the folder is the very one that install() recorded."""
+    return bool(mode_of(record)) and read_regular(record, 100) == identity(folder)
+
+
+def install():
+    """Write the listed files, exactly as they were read and compared, into a new folder."""
+    with locked(ROOT / "scripts" / "sync-assets", shared=True):  # always before the registry lock
+        content, differences = inspect_plugin(ROOT)
+        if differences:
+            raise ValueError(f"plugin/ is not ready to copy: {': '.join(differences[0])} (1 of "
+                             f"{len(differences)} difference(s)). Run scripts/sync-assets")
+        private = registry()
+        with locked(private / "lock", shared=True, create=True):
+            return write_install(private, content)
+
+
+def write_install(private, content):
+    staging = Path(tempfile.mkdtemp(prefix=PREFIX, dir=private))
+    record = private / f"{staging.name}.json"
+    previous = os.umask(0o077)
+    try:
+        for name, data in content.items():
+            target = staging / os.path.relpath(name, "plugin")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        record.write_bytes(identity(staging))
+        # Last step: a folder outside the private one is always complete and recorded.
+        return staging.rename(private.parent / staging.name)
+    except BaseException:
+        # Whatever cannot be deleted stays in the private folder, where --list shows it.
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    finally:
+        os.umask(previous)
+
+
+def remove(folder):
+    """Move an installed folder into the private folder, then delete it. Can be repeated."""
+    private = registry()
+    record, held = private / f"{folder.name}.json", private / folder.name
+    refusal = f"refusing {folder}: dev-install did not create it directly in the temp folder"
+    if ".." in folder.parts or os.path.realpath(folder.parent) != str(private.parent):
+        raise ValueError(refusal)
+    with locked(private / "lock", create=True):
+        source = folder if mode_of(folder) else held  # held, if an earlier removal was stopped
+        if not is_recorded(record, source):
+            raise ValueError(refusal)
+        source.rename(held)
+        if not is_recorded(record, held):  # swapped since the check above
+            held.rename(source)
+            raise ValueError(refusal)
+        shutil.rmtree(held)
+        record.unlink()
+
+
+def list_installs(private):
+    """Return the installed folders, the unfinished ones, and the records without a folder."""
+    with os.scandir(private) as entries:  # unlike glob, fails if it cannot look
+        names = sorted(entry.name for entry in entries if entry.name.startswith(PREFIX))
+    installed, unfinished, orphans = [], [], []
+    for path in [private / name for name in names]:
+        if identity(path):
+            unfinished.append(path)
+        elif is_recorded(path, private.parent / path.stem):
+            installed.append(private.parent / path.stem)
+        else:
+            orphans.append(path)
+    return installed, unfinished, orphans
+
+
+def reclaim():
+    """Delete unfinished folders, and records whose folder is gone. Installed folders are kept."""
+    private = registry()
+    with locked(private / "lock", create=True):  # refused while an install or removal is running
+        _, unfinished, orphans = list_installs(private)
+        for folder in unfinished:
+            shutil.rmtree(folder)
+        for record in orphans:
+            record.unlink()
+    return len(unfinished)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--remove", type=Path, metavar="FOLDER", help="delete an installed folder")
+    action.add_argument("--list", action="store_true", help="show installed and unfinished folders")
+    action.add_argument("--reclaim", action="store_true", help="delete unfinished folders")
+    options = parser.parse_args()
+    prepare()
+    try:
+        if options.remove is not None:
+            remove(options.remove)
+            print(f"Removed {shown(options.remove)}")
+        elif options.list:
+            private = registry()
+            with locked(private / "lock", create=True):
+                found = list_installs(private)
+            for kind, folders in zip(("installed", "unfinished"), found):
+                for folder in folders:
+                    print(f"{kind}: {shown(folder)}")
+        elif options.reclaim:
+            print(f"Reclaimed {reclaim()} unfinished folder(s)")
+        else:
+            print(install())
+    except (OSError, ValueError) as error:  # shutil.Error is an OSError
+        sys.exit(f"dev-install: {shown(error)}")
+
+
+if __name__ == "__main__":
+    main()

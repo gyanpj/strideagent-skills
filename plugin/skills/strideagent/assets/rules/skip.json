@@ -1,0 +1,8 @@
+{
+  "format_version": 1,
+  "note": "Names are compared with a single file or folder name, ignoring case; * matches any characters. always_keep wins over files. Nothing wins over secret_files: they are never read, but their presence is recorded.",
+  "folders": [".git", ".hg", ".svn", "node_modules", "vendor", ".venv", "venv", "site-packages", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache", ".ruff_cache", ".gradle", ".terraform", ".next", "bower_components", "build", "dist", "target"],
+  "files": [".git", "~$*", "*.min.js", "*.min.css", "*.map", "*.pb.go", "*_pb2.py", "*.pyc", "*.class", "*.jar", "*.war", "*.o", "*.a", "*.so", "*.dll", "*.dylib", "*.exe", "*.wasm", "*.zip", "*.tar", "*.gz", "*.tgz", "*.7z", "*.iso", "*.mp3", "*.mp4", "*.mov", "*.woff", "*.woff2", "*.ttf", ".DS_Store"],
+  "secret_files": [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".netrc", ".pgpass", ".htpasswd"],
+  "always_keep": ["package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "requirements*.txt", "pyproject.toml", "poetry.lock", "uv.lock", "Pipfile", "Pipfile.lock", "go.mod", "go.sum", "Cargo.toml", "Cargo.lock", "pom.xml", "build.gradle", "build.gradle.kts", "Gemfile", "Gemfile.lock", "composer.json", "composer.lock", "*.csproj", "packages.lock.json"]
+}

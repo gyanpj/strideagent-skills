@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Attack catalog and vehicle safety list",
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "catalog_version", "attacks", "vehicle_safety"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "catalog_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "id_digests": {"type": "object", "additionalProperties": false, "required": ["attacks", "vehicle_safety"], "properties": {
+      "attacks": {"type": "string", "pattern": "^[0-9]+:[0-9a-f]{64}$"},
+      "vehicle_safety": {"type": "string", "pattern": "^[0-9]+:[0-9a-f]{64}$"}}},
+    "attacks": {"type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "attack", "domain", "platform", "archetypes", "attack_path", "stride",
+        "enabling_weakness", "also_required", "expected_control", "what_to_check", "how_verified",
+        "review", "standards", "attack_techniques"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^(DATA|EXPO|AUTHN|AUTHZ|TENANT|REST|TLS|KEY|NET|INPUT|LOG|AVAIL|CONF|SUPP|K8S|LNX|WIN|VEH)-[0-9]{2,3}$"},
+        "attack": {"type": "string", "minLength": 1},
+        "domain": {"enum": ["1. Data classification", "2. Exposure", "3. Authentication",
+          "4. Authorization", "5. Tenant isolation", "6. Data at rest", "7. Transport security",
+          "8. Secrets and key management", "9. Network security",
+          "10. Input validation and application security", "11. Audit logging and detection",
+          "12. Availability and recovery", "13. Configuration and patching",
+          "14. Support and maintenance", "15. OS and platform security",
+          "16. Vehicle and automated driving"]},
+        "platform": {"enum": ["Any", "Kubernetes and containers", "Linux", "Windows"]},
+        "archetypes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {
+          "enum": ["web-api", "event-data", "cloud-k8s", "ai-agentic", "cicd", "self-hosted", "vehicle-os"]}},
+        "attack_path": {"type": "string", "minLength": 1},
+        "stride": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {
+          "enum": ["Spoofing", "Tampering", "Repudiation", "Information disclosure",
+            "Denial of service", "Elevation of privilege"]}},
+        "enabling_weakness": {"type": "string", "minLength": 1}, "also_required": {"type": "string"},
+        "expected_control": {"type": "string", "minLength": 1}, "what_to_check": {"type": "string", "minLength": 1},
+        "how_verified": {"enum": ["Code or config", "Design documents", "Ask the team", "Runtime or process"]},
+        "review": {"enum": ["To review", "Reviewed", "Keep", "Change", "Remove"]},
+        "standards": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "attack_techniques": {"type": "array", "uniqueItems": true, "items": {
+          "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"}},
+        "severity": {"type": "object", "additionalProperties": false, "required": ["vector", "reason", "review", "unsure"],
+          "description": "A draft until review is Reviewed. It has no score or rating: the program calculates them", "properties": {
+          "vector": {"type": "string", "minLength": 1, "description": "CVSS v4.0, without CR, which depends on the data. MSI:S or MSA:S: people can be harmed"},
+          "reason": {"type": "string", "minLength": 1}, "review": {"enum": ["Draft", "Reviewed"]},
+          "unsure": {"type": "boolean", "description": "The author of the draft was unsure"},
+          "level": {"enum": ["Low", "Informational"], "description": "Temporary, chosen by the project owner, and only while review is Draft. It counts instead of the level calculated from the vector. Informational here is the starting level of an attack in the catalog"}}}
+      }
+    }},
+    "vehicle_safety": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "vehicle_function", "attacks", "unsafe_behavior", "possible_harm",
+        "safe_response", "standards", "safety_review"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^H-[0-9]{2,3}$"},
+        "vehicle_function": {"type": "string", "minLength": 1},
+        "attacks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "unsafe_behavior": {"type": "string", "minLength": 1}, "possible_harm": {"type": "string", "minLength": 1},
+        "safe_response": {"type": "string", "minLength": 1},
+        "standards": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "safety_review": {"enum": ["Pending", "Reviewed"]}
+      }
+    }}
+  }
+}

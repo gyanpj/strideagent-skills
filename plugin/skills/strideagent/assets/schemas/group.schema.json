@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One group of attacks to check. A checklist is complete only if all its groups exist",
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "target_sha256", "catalog", "draft_archetypes", "group", "groups", "unreviewed", "parts", "domain", "attacks"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1}, "target_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Of target.json"},
+    "catalog": {"type": "object", "additionalProperties": false, "required": ["version", "sha256"], "properties": {
+      "version": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Of attacks.json"}}},
+    "draft_archetypes": {"type": "array", "items": {"type": "string"}, "description": "Those of the target without an expert review"},
+    "high_level": {"type": "boolean", "const": true, "description": "Present only if the target could not be broken down. Label its threat model high-level"},
+    "group": {"type": "integer"}, "groups": {"type": "integer", "description": "How many the whole checklist has"},
+    "unreviewed": {"type": "integer", "description": "How many of these attacks have no expert review"},
+    "parts": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "One part, or two: then check only the flows between them"},
+    "domain": {"type": "string"}, "attacks": {"type": "array", "minItems": 1, "description": "Exact copies from attacks.json", "items": {
+      "type": "object", "additionalProperties": false, "required": [
+        "id", "attack", "domain", "platform", "archetypes", "attack_path", "stride", "enabling_weakness", "also_required",
+        "expected_control", "what_to_check", "how_verified", "review", "standards", "attack_techniques"],
+      "properties": {
+        "id": {"type": "string"}, "attack": {"type": "string"}, "domain": {"type": "string"}, "platform": {"type": "string"},
+        "archetypes": {"type": "array", "items": {"type": "string"}}, "attack_path": {"type": "string"},
+        "stride": {"type": "array", "items": {"type": "string"}}, "enabling_weakness": {"type": "string"},
+        "also_required": {"type": "string"}, "expected_control": {"type": "string"}, "what_to_check": {"type": "string"},
+        "how_verified": {"type": "string"}, "review": {"type": "string"}, "standards": {"type": "array", "items": {"type": "string"}},
+        "attack_techniques": {"type": "array", "items": {"type": "string"}},
+        "severity": {"type": "object", "additionalProperties": false, "required": ["vector", "reason", "review", "unsure"], "properties": {
+          "vector": {"type": "string"}, "reason": {"type": "string"}, "review": {"type": "string"}, "unsure": {"type": "boolean"}, "level": {"type": "string", "description": "Temporary, chosen by the project owner, only while the draft is unsure. It counts instead of the level calculated from the vector, also if the vector says that people can be harmed"}}}}}}
+  }
+}

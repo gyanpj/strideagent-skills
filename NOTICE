@@ -1,0 +1,72 @@
+StrideAgent Skills
+Copyright 2026 The StrideAgent contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The attack catalog refers to the sources below by identifier and number. The
+descriptions in the catalog are our own wording. No source endorses this project.
+
+MITRE ATT&CK
+  (c) 2026 The MITRE Corporation. This work is reproduced and distributed with
+  the permission of The MITRE Corporation.
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free
+  license to use ATT&CK(R) for research, development, and commercial purposes.
+  Any copy you make for such purposes is authorized provided that you reproduce
+  MITRE's copyright designation and this license in any such copy.
+  ATT&CK and MITRE ATT&CK are registered trademarks of The MITRE Corporation.
+  Terms: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+
+CWE (Common Weakness Enumeration), including the CWE Top 25
+  Copyright (c) 2006-2026, The MITRE Corporation. CWE is a trademark of The
+  MITRE Corporation.
+  CWE is free to use by any organization or individual for any research,
+  development, and/or commercial purposes, per the CWE Terms of Use.
+  Accordingly, The MITRE Corporation hereby grants you a non-exclusive,
+  royalty-free license to use CWE for research, development, and commercial
+  purposes. Any copy you make for such purposes is authorized on the condition
+  that you reproduce MITRE's copyright designation and this license in any such
+  copy.
+  Terms: https://cwe.mitre.org/about/termsofuse.html
+
+OWASP (Open Worldwide Application Security Project)
+  Entry numbers refer to these OWASP projects: Top 10 (2025), API Security
+  Top 10 (2023), Top 10 for LLM applications (2026), Agentic Top 10 (2026), MCP
+  Top 10 (2025 beta), Kubernetes Top 10 (2025), and CI/CD Top 10 (2022).
+  OWASP publishes its projects under Creative Commons licenses: https://owasp.org
+
+NIST SP 800-53 Revision 5
+  Control family names only. A publication of the US National Institute of
+  Standards and Technology.
+
+ISO, ISO/SAE, ISO/PAS, ISO/TS, and UN regulations are listed by name and number
+only. None of their text is included.
+
+CVSS v4.0 calculator
+  Taken from it: the tables in rules/cvss.json (converted to JSON), and the
+  method in the script cvss.py (ported from JavaScript to Python).
+  Source: https://github.com/FIRSTdotorg/cvss-v4-calculator
+  Commit: c5b0d409ae9f57c44264c6ce5f27d89298e1d32a
+  License: BSD-2-Clause, as follows.
+
+  Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice, this
+     list of conditions and the following disclaimer.
+
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+  DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+  FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+  SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+  CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+  OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -1,0 +1,7 @@
+{
+  "name": "strideagent", "version": "0.1.0",
+  "description": "STRIDE threat modeling skill (early version, drafts not reviewed by experts)",
+  "author": {"name": "gyanpj"},
+  "repository": "https://github.com/gyanpj/strideagent-skills",
+  "license": "Apache-2.0"
+}

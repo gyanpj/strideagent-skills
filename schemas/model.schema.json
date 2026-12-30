@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The system model, written by the AI tool",
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 200},
+    "number": {"type": "integer", "minimum": 1},
+    "ids": {"type": "array", "maxItems": 50, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"}},
+    "numbers": {"type": "array", "maxItems": 500, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+    "names": {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 200}},
+    "evidence": {"type": "array", "maxItems": 10, "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "quote"], "properties": {
+        "source": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]{0,3}$"},
+        "path": {"type": "string", "minLength": 1, "maxLength": 1100},
+        "start": {"type": "integer", "minimum": 1}, "end": {"type": "integer", "minimum": 1},
+        "section": {"type": "string", "minLength": 1, "maxLength": 200}, "quote": {"type": "string", "maxLength": 200}}}}
+  },
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "ai_model", "zones", "components", "stores", "flows", "boundaries", "encryption_at_rest", "public_key_use"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "ai_model": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The AI model that wrote the threat model"},
+    "diagrams_approved": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "The code that report --diagrams prints, set only after the user has approved both diagrams"},
+    "pictures_checked": {"type": "array", "maxItems": 500, "items": {"type": "string", "maxLength": 1100}, "description": "source/path of each Office file whose pictures the user has explained or said do not matter"},
+    "missing_artifacts": {"$ref": "#/$defs/names"},
+    "zones": {"type": "array", "minItems": 1, "maxItems": 100, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "type"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"},
+        "type": {"enum": ["internet", "edge", "application", "data", "third-party", "support"]}}}},
+    "components": {"type": "array", "minItems": 1, "maxItems": 500, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "kind", "zone", "part", "archetypes", "siem"], "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["user", "service", "store", "queue", "external", "agent", "tool server", "device"]},
+        "zone": {"$ref": "#/$defs/id"}, "part": {"$ref": "#/$defs/id"}, "archetypes": {"$ref": "#/$defs/ids"},
+        "siem": {"enum": ["yes", "no", "unknown"]}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "stores": {"type": "array", "maxItems": 500, "items": {
+      "type": "object", "additionalProperties": false, "required": ["component", "data_types", "encryption", "key_location"], "properties": {
+        "component": {"$ref": "#/$defs/id"}, "data_types": {"$ref": "#/$defs/ids"},
+        "holds_no_data": {"type": "boolean", "description": "true, with no data_types, only if the store holds no data"},
+        "encryption": {"enum": ["application", "cloud-managed", "disk", "none", "unknown"]},
+        "key_location": {"enum": ["vault", "kms", "hsm", "elsewhere", "none", "unknown"], "description": "elsewhere: outside a vault, KMS, or HSM"}}}},
+    "flows": {"type": "array", "maxItems": 500, "items": {
+      "type": "object", "additionalProperties": false, "required": ["number", "from", "to", "use_case", "data_types", "protocol", "port", "transport", "authentication", "authentication_check", "authorization", "authorization_check", "found_in"], "properties": {
+        "number": {"$ref": "#/$defs/number"}, "from": {"$ref": "#/$defs/id"}, "to": {"$ref": "#/$defs/id"},
+        "use_case": {"$ref": "#/$defs/name"}, "data_types": {"$ref": "#/$defs/ids"}, "protocol": {"$ref": "#/$defs/name"}, "port": {"$ref": "#/$defs/name"},
+        "transport": {"enum": ["tls", "mtls", "clear", "unknown"]},
+        "authentication": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The login method, in words"},
+        "authentication_check": {"enum": ["yes", "none", "unknown"], "description": "Whether there is a login at all"},
+        "authorization": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The check, in words"},
+        "authorization_check": {"enum": ["yes", "none", "unknown"], "description": "Whether there is a check at all"},
+        "found_in": {"enum": ["code", "documents", "both"]}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "boundaries": {"type": "array", "maxItems": 100, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "zones", "flows", "controls"], "properties": {
+        "id": {"type": "string", "pattern": "^TB[1-9][0-9]{0,3}$"}, "name": {"$ref": "#/$defs/name"},
+        "zones": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": {"type": "string"}},
+        "flows": {"$ref": "#/$defs/numbers"}, "controls": {"$ref": "#/$defs/names"}}}},
+    "encryption_at_rest": {"type": "array", "maxItems": 500, "description": "One for each store with sensitive data: which attackers its encryption stops", "items": {
+      "type": "object", "additionalProperties": false, "required": ["component", "stops", "does_not_stop"], "properties": {
+        "component": {"$ref": "#/$defs/id"}, "stops": {"$ref": "#/$defs/names"}, "does_not_stop": {"$ref": "#/$defs/names"}}}},
+    "public_key_use": {"type": "array", "maxItems": 500, "description": "Every use of public-key cryptography. Each TLS and mTLS flow is in one", "items": {
+      "type": "object", "additionalProperties": false, "required": ["use", "algorithm", "quantum_vulnerable", "flows"], "properties": {
+        "use": {"$ref": "#/$defs/name"}, "algorithm": {"$ref": "#/$defs/name"}, "quantum_vulnerable": {"type": "boolean", "description": "true for RSA and elliptic curves of any size"},
+        "flows": {"$ref": "#/$defs/numbers"}}}}
+  }
+}

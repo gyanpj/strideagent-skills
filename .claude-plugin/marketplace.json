@@ -1,0 +1,9 @@
+{
+  "name": "strideagent",
+  "description": "StrideAgent threat modeling plugin (early version)",
+  "owner": {"name": "gyanpj"},
+  "plugins": [{
+    "name": "strideagent", "source": "./plugin",
+    "description": "STRIDE threat modeling skill (early version, drafts not reviewed by experts)"
+  }]
+}

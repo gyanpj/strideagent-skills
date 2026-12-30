@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI model prices in US dollars per million tokens",
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "date", "note", "models"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1}, "note": {"type": "string"},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"},
+    "models": {"type": "array", "uniqueItems": true, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provider", "model", "input_price", "output_price"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1}, "model": {"type": "string", "minLength": 1},
+        "input_price": {"type": "number"}, "output_price": {"type": "number"}
+      }
+    }}
+  }
+}

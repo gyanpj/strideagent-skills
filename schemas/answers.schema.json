@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The answers to the questions, written by the AI tool and the user",
+  "type": "object", "additionalProperties": false, "required": ["format_version", "answers"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "answers": {"type": "array", "maxItems": 500, "items": {
+      "type": "object", "additionalProperties": false, "required": ["question"], "properties": {
+        "question": {"type": "string", "pattern": "^[A-Z]{2,10}-[0-9]{2,3}$", "description": "Its id in questions.json"},
+        "answer": {"type": "string", "minLength": 1, "maxLength": 2000, "description": "Leave out if nobody knows"},
+        "basis": {"enum": ["documented", "inferred", "confirmed", "assumed"]},
+        "dropped": {"type": "string", "minLength": 1, "maxLength": 2000, "description": "Instead of an answer: why ask_when is not met"},
+        "evidence": {"type": "array", "maxItems": 10, "items": {
+          "type": "object", "additionalProperties": false, "required": ["source", "path", "quote"], "properties": {
+            "source": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]{0,3}$"}, "path": {"type": "string", "minLength": 1, "maxLength": 1100},
+            "start": {"type": "integer", "minimum": 1}, "end": {"type": "integer", "minimum": 1},
+            "section": {"type": "string", "minLength": 1, "maxLength": 200}, "quote": {"type": "string", "maxLength": 200}}}}}}}
+  }
+}

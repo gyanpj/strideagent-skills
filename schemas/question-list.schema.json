@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The questions for one target, in the order in which to ask those that are still open",
+  "type": "object", "additionalProperties": false,
+  "required": ["format_version", "target_sha256", "draft_archetypes", "catalog", "question_bank", "ask_at_most",
+    "archetypes_without_questions", "scoring_questions", "unreviewed", "questions"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1}, "target_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Of target.json"},
+    "draft_archetypes": {"type": "array", "items": {"type": "string"}, "description": "Those of the target without an expert review"},
+    "catalog": {"type": "object", "additionalProperties": false, "required": ["version", "sha256"], "properties": {
+      "version": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Of attacks.json"}}},
+    "high_level": {"type": "boolean", "const": true, "description": "Present only if the target could not be broken down. Label its threat model high-level"},
+    "question_bank": {"type": "object", "additionalProperties": false, "required": ["version", "sha256"], "properties": {
+      "version": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Of questions.json in the skill, not of this file"}}},
+    "ask_at_most": {"type": "integer", "description": "First finish looking in the code and documents: drop each question whose ask_when is not met, and answer what they say. Then send the user one list, by rank, of at most this many open questions, only those whose answer could change a result or a score. Then every question that still applies and has no answer, also one of these that the user skipped, becomes an assumption, except where if_nobody_knows says to stop"},
+    "archetypes_without_questions": {"type": "array", "items": {"type": "string"}, "description": "Nothing asks about what is special to these archetypes of the target. Tell the user"},
+    "scoring_questions": {"type": "array", "items": {"type": "string"}, "description": "IDs of questions kept until a finding is scored"},
+    "unreviewed": {"type": "integer", "description": "How many of these questions have not been reviewed"},
+    "questions": {"type": "array", "minItems": 1, "description": "Exact copies from the question bank, after rank and checklist_attacks", "items": {
+      "type": "object", "additionalProperties": false, "required": [
+        "rank", "checklist_attacks", "id", "question", "question_set", "ask_when", "domain", "needed_before_start", "where_to_look",
+        "attacks", "can_be_inferred", "infer_from", "if_nobody_knows", "ask_the_team", "review"],
+      "properties": {
+        "rank": {"type": "integer", "description": "From 1. The order holds for any subset"},
+        "checklist_attacks": {"type": "integer", "description": "How many attacks of the target's checklist the question informs"},
+        "id": {"type": "string"}, "question": {"type": "string"}, "question_set": {"type": "string"},
+        "ask_when": {"type": "string", "description": "A condition for the AI tool to judge. No question was dropped because of it"},
+        "domain": {"type": "string"}, "needed_before_start": {"type": "boolean"}, "where_to_look": {"type": "string"},
+        "must_be_answered": {"type": "boolean", "const": true, "description": "Present only if the threat model cannot start without an answer. Ranked first, and counts toward ask_at_most if it is asked"},
+        "attacks": {"type": "array", "items": {"type": "string"}, "description": "All that the question informs, also those not in the checklist"},
+        "can_be_inferred": {"type": "string"}, "infer_from": {"type": "string"},
+        "if_nobody_knows": {"type": "string", "description": "The assumption to record if the question still applies and has no answer, whether it was asked or not. If must_be_answered is there, stop instead"},
+        "ask_the_team": {"type": "string"}, "review": {"type": "string"}}}}
+  }
+}

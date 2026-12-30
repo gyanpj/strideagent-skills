@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Files found by a scan",
+  "type": "object", "additionalProperties": false, "required": ["format_version", "sources", "files", "skipped"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "sources": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind"],
+      "properties": {"id": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]*$"}, "kind": {"type": "string", "enum": ["code", "docs"]}}}},
+    "files": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "type", "size", "sha256"],
+      "properties": {
+        "source": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]*$"}, "path": {"type": "string", "minLength": 1, "description": "Relative to the source. Unique in it, across files and skipped, so cite source and path exactly as written here. See path_changed"},
+        "path_changed": {"type": "boolean", "const": true, "description": "The name on disk is different: a secret or invalid text in it was replaced. If another item already has the resulting path, a number such as (2) follows it"}, "dependency_list": {"type": "boolean", "const": true},
+        "type": {"type": "string", "enum": ["text", "document"]}, "size": {"type": "integer", "minimum": 0}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "lines": {"type": "integer", "description": "CRLF, a lone LF, and a lone CR each end one line. Nothing else does"}, "language": {"type": "string", "minLength": 1}, "text_extracted": {"type": "boolean"},
+        "text": {"type": "string", "pattern": "^text/[0-9a-f]{16}[.]txt$", "description": "The text of an Office file, in the results folder"},
+        "pictures": {"type": "integer", "description": "Pictures, charts, diagrams, and embedded objects of an Office file, which are not read"},
+        "text_problem": {"type": "string", "enum": ["old format", "locked or old format", "damaged or wrong format", "too many entries", "too large unpacked", "has a document type definition", "too much text", "too many elements", "has a very long tag"]},
+        "secrets_found": {"type": "integer", "description": "Present only if secrets does not list all. The number of all secrets in the file"},
+        "secrets": {"type": "array", "description": "The first 20 secrets in the file", "items": {
+          "type": "object", "additionalProperties": false, "required": ["label", "line"],
+          "properties": {"label": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"}, "line": {"type": "integer"}}}}}}},
+    "skipped": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "reason"],
+      "properties": {
+        "source": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]*$"}, "path": {"type": "string", "minLength": 1, "description": "Relative to the source. Unique in it, across files and skipped, so cite source and path exactly as written here. See path_changed"},
+        "path_changed": {"type": "boolean", "const": true, "description": "The name on disk is different: a secret or invalid text in it was replaced. If another item already has the resulting path, a number such as (2) follows it"}, "dependency_list": {"type": "boolean", "const": true}, "folder": {"type": "boolean", "const": true},
+        "reason": {"type": "string", "enum": ["secret-file", "link", "special-file", "skipped-folder", "skipped-name", "binary", "too-large", "too-deep", "unreadable", "changed"]}}}}
+  }
+}
