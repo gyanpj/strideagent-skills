@@ -8,7 +8,8 @@ from tests.support import ROOT, TempCase, files_below, load_script, needs_unix, 
 validator = load_script("validate-catalog")
 SKILL = "skills/strideagent"
 SHIPPED = {
-    ".claude-plugin/plugin.json", ".cursor-plugin/plugin.json", "plugin.json", f"{SKILL}/SKILL.md",
+    ".claude-plugin/plugin.json", ".claude-plugin/icon.png",
+    ".cursor-plugin/plugin.json", "plugin.json", f"{SKILL}/SKILL.md",
     f"{SKILL}/references/archetypes.json", f"{SKILL}/assets/LICENSE",
     *(f"{SKILL}/references/{name}.md" for name in (
         "attacks", "questions", "scope", "severity", "system-model")),
@@ -109,6 +110,9 @@ class RepositoryBaseTest(TempCase):
         self.assertLessEqual({f"plugin/{name}" for name in SHIPPED},
                              {path.relative_to(root).as_posix() for path in files})
         for path in [*files, root / "LICENSE", root / "NOTICE"]:
+            if path.suffix == ".png":  # the icon is a picture, with no text to read
+                self.assertTrue(path.read_bytes().startswith(b"\x89PNG\r\n"), path)
+                continue
             text = path.read_text(encoding="utf-8")
             self.assertFalse(mentions_r155(path, text), path)
             self.assertNotIn("Your list", text, path)

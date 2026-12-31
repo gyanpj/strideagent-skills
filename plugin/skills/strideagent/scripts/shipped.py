@@ -3,7 +3,7 @@
 HASHES = {
     "assets/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "assets/NOTICE": "0fc26db85b1b515908111edaf328409fa35c678d9cb7a9d4289f514839127b3e",
-    "assets/catalog/attacks.json": "3519f85b8392c887f5e0b57aa3eaa66e9ca09ebb949e7eb1cf850fdec759151b",
+    "assets/catalog/attacks.json": "35a3eb3f467f304b7df18ff9e0f4e7313dc1d6e18a0907d7fc1c4fe331de7e16",
     "assets/catalog/questions.json": "dadba77c4cdb8521faef36c6577e77b8047c2f34edcb14dc7b0fd1969d2d6ce1",
     "assets/report/template.html": "e65436434e18b70f71df7bec2a1f0dff7478f142f8f1c1b3b5c5fd26dd1b182c",
     "assets/rules/cvss.json": "0f72f33454535563fbcdf8d010f828f5e0635acaf592afab2f69db2eddbbb9e4",

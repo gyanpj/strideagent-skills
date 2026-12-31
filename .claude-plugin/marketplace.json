@@ -4,6 +4,6 @@
   "owner": {"name": "gyanpj"},
   "plugins": [{
     "name": "strideagent", "source": "./plugin",
-    "description": "STRIDE threat modeling skill (early version, drafts not reviewed by experts)"
+    "description": "AI-assisted STRIDE threat modeling, from design to code (early preview)"
   }]
 }

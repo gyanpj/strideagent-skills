@@ -7,4 +7,4 @@ repository and choose **Report a vulnerability**. Include the version or commit,
 reproduce the problem, and its impact. Do not include customer data, real threat models, or working
 credentials.
 
-This project is a work in progress with no release yet, so only the latest commit is supported.
+This project is an early version, so only the latest version is supported.
