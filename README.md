@@ -1,13 +1,16 @@
 # StrideAgent
 
-StrideAgent is a skill for AI coding tools. It guides the AI through a **STRIDE threat model** of your
-service: it reads your code and design documents, checks them against a fixed catalog of 281 attacks, and
-writes reports with the threats, how severe they are, and how to fix them. It also works before there is code: from
-requirements and a design alone, it turns each threat into a new requirement.
+**AI-assisted threat modeling, from design to code.**
 
-> **Early version, for testing.** The attack catalog and the severity ratings are drafts that no security
-> expert has finished reviewing. The AI can miss threats and can be wrong. A security expert must check every
-> report, and a report is no proof that a system is safe.
+Point it at your design documents, your code, or both. StrideAgent finds threats using STRIDE, rates how severe
+they are, and suggests fixes, in a short executive report and a detailed one.
+
+It is a skill for AI coding tools. It guides the AI through a fixed catalog of 281 attacks. From requirements and
+a design alone, before there is code, it turns each threat into a new requirement.
+
+> **Early preview: a security expert must check every result.** The attack catalog and the severity ratings are
+> drafts that no security expert has finished reviewing. The AI can miss threats and can be wrong, and a report is
+> no proof that a system is safe.
 
 ## What you get
 
@@ -33,7 +36,21 @@ attack that the AI skipped without saying so.
 - **The code of your service**, and if possible its design documents. It reads text files, Word, PowerPoint,
   Excel, PDF, and images.
 
+## What it runs, reads and sends
+
+| | |
+| --- | --- |
+| **Reads** | The code and document folders that you name. For the cost section, also the Claude Code session log that the AI names |
+| **Writes** | The results folder that you choose |
+| **Runs** | Its own Python scripts, which use only the standard library. For the PDF files it starts your installed Chrome, Edge, or Chromium without a window and with network access blocked |
+| **Sends** | The scripts send nothing and collect no usage data. Your AI tool sends what it reads to its model provider, as in any session |
+
+It adds no hooks, no MCP server, and nothing that runs in the background. It does not run your code.
+
 ## Install
+
+**From Claude's plugin directory:** if you found StrideAgent there, use its Install button, then start a new
+session. Otherwise, use one of the ways below.
 
 ### Claude Code in the terminal
 
@@ -102,7 +119,8 @@ be outside your code and documents.
 over 100 attacks to check, so this takes a while and can use a lot of your AI plan's allowance.
 
 **5. Open the executive report.** The AI tells you where it is and what to look at first. Before that, it takes a
-second look at each threat and tries to disprove it, to keep false alarms out.
+second look at each Critical and High threat and tries to disprove it, to keep false alarms out. Missing good
+practice that nobody can use today is listed separately as a hardening gap.
 
 **You can stop at any time.** To go on, open a new session and say: "Go on with the StrideAgent threat model in
 `~/strideagent-results/orders/`", and name the code and document folders again.
@@ -173,6 +191,8 @@ the skill again.
 
 ## Tell us how it went
 
+Testing it for us? [TESTING.md](https://github.com/gyanpj/strideagent-skills/blob/main/TESTING.md) says what to try and what to report.
+
 Open an [issue](https://github.com/gyanpj/strideagent-skills/issues). Most useful are:
 
 - threats that it missed or got wrong, described in general terms
@@ -180,12 +200,13 @@ Open an [issue](https://github.com/gyanpj/strideagent-skills/issues). Most usefu
 - your AI tool and its version, and your operating system
 
 **Issues are public.** Never paste a report, code, secrets, or the name of a customer into one. For a security
-problem in StrideAgent itself, follow [SECURITY.md](SECURITY.md).
+problem in StrideAgent itself, follow [SECURITY.md](https://github.com/gyanpj/strideagent-skills/blob/main/SECURITY.md).
 
 ## More
 
-- [REFERENCE.md](REFERENCE.md): how the checker script works, all limits, and how to work on this repository
-- [CONTRIBUTING.md](CONTRIBUTING.md): rules for changes
-- [NOTICE](NOTICE): the sources behind the catalog and the CVSS calculator
+- [CHANGELOG.md](https://github.com/gyanpj/strideagent-skills/blob/main/CHANGELOG.md): what changed in each version
+- [REFERENCE.md](https://github.com/gyanpj/strideagent-skills/blob/main/REFERENCE.md): how the checker script works, all limits, and how to work on this repository
+- [CONTRIBUTING.md](https://github.com/gyanpj/strideagent-skills/blob/main/CONTRIBUTING.md): rules for changes
+- [NOTICE](https://github.com/gyanpj/strideagent-skills/blob/main/NOTICE): the sources behind the catalog and the CVSS calculator
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](https://github.com/gyanpj/strideagent-skills/blob/main/LICENSE).

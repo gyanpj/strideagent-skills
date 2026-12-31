@@ -17,7 +17,8 @@ except ImportError:  # Windows
 SKILL = "skills/strideagent"
 # Every file that ships is listed in WRITTEN or COPIED, so that adding one is a deliberate,
 # reviewed edit. Any other file in these folders is reported, because it may be private.
-WRITTEN = (".claude-plugin/plugin.json", ".cursor-plugin/plugin.json", "plugin.json",
+WRITTEN = (".claude-plugin/plugin.json", ".claude-plugin/icon.png",
+           ".cursor-plugin/plugin.json", "plugin.json",
            f"{SKILL}/SKILL.md", *(f"{SKILL}/scripts/{name}.py" for name in (
                "check", "checklist", "comments", "cvss", "drawing", "entries", "model", "nextgroup",
                "office", "papers", "pdf", "questions", "redact", "render", "report", "review", "sa",

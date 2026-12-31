@@ -29,7 +29,7 @@ from scan import add_sources, encode
 
 NAME, HELP = "report", ("run all checks, and write results.json, threats.csv, the executive "
                         "report, and the detailed report")
-VERSION = "0.1.0"  # as in plugin.json
+VERSION = "0.2.0"  # as in plugin.json
 MAX_SKIPPED = 200  # skipped files that are listed. All are counted
 OUTPUT, MAX_RESULTS = "results.json", 64 * 1024 * 1024
 DRAFT = "model.html"  # the diagrams before any attack is checked
