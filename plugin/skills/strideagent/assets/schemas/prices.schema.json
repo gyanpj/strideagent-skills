@@ -11,7 +11,8 @@
       "required": ["provider", "model", "input_price", "output_price"],
       "properties": {
         "provider": {"type": "string", "minLength": 1}, "model": {"type": "string", "minLength": 1},
-        "input_price": {"type": "number"}, "output_price": {"type": "number"}
+        "input_price": {"type": "number"}, "output_price": {"type": "number"},
+        "cache_write_5m_price": {"type": "number"}, "cache_write_1h_price": {"type": "number"}, "cache_read_price": {"type": "number"}
       }
     }}
   }

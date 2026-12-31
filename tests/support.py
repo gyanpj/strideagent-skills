@@ -231,6 +231,19 @@ def make_model(part_id="orders", **changes):
     return data
 
 
+def entry(number=1, component_id="api", **changes):
+    """Return an entry that needs no threat."""
+    return {"id": f"E{number}", "name": f"GET /orders/{number}", "kind": "route",
+            "component": component_id, "login": "yes", "owner_check": "yes", "input_check": "yes",
+            "accepts": ["id"], "returns": ["order"], "unusual_values": "None changes anything",
+            "evidence": [{"source": "docs1", "path": "design.md", "section": "Design",
+                          "quote": "Orders are stored"}], **changes}
+
+
+def make_entries(*entries):
+    return {"format_version": 1, "entries": list(entries) or [entry()]}
+
+
 # Every project needs this answer before its threat model.
 CORE_ANSWER = {"question": "CORE-01", "answer": "An invented order system", "basis": "confirmed"}
 
@@ -266,21 +279,22 @@ def expected_questions(target, questions, attacks, archetypes):
 def expected_groups(target, attacks):
     """Work out a checklist from the rules in the spec, without any of the production code.
 
-    Returns (part IDs, domain, attack IDs) for each group.
+    Returns (part IDs, domain or None for a pair, attack IDs) for each group.
     """
     parts, result = {item["id"]: item for item in target["parts"]}, []
-    units = [([name], range(1, 17)) for name in parts]
+    units = [([name], [(domain,) for domain in range(1, 17)]) for name in parts]
     connected = {frozenset((pair["from"], pair["to"])) for pair in target["connections"]}
     for first in parts:
         for second in parts:
             if list(parts).index(first) < list(parts).index(second) and {
                     first, second} in connected:
-                units.append(([first, second], (3, 4, 5, 7)))
+                units.append(([first, second], [tuple(range(1, 17))]))
     for names, domains in units:
         for domain in domains:
             ids = []
             for attack in attacks:
-                if not attack["domain"].startswith(f"{domain}. "):
+                if int(attack["domain"].split(".")[0]) not in domain or (
+                        len(names) > 1 and not attack.get("between_parts")):
                     continue
                 for name in names:
                     if attack["platform"] == "Any" or attack["platform"] in parts[name][
@@ -289,8 +303,10 @@ def expected_groups(target, attacks):
                                 if kind in parts[name]["archetypes"]]:
                             ids.append(attack["id"])
                             break
-            ids.sort(key=lambda name: (name[:name.index("-")], int(name[name.index("-") + 1:])))
+            places = {attack["id"]: int(attack["domain"].split(".")[0]) for attack in attacks}
+            ids.sort(key=lambda name: (places[name], name[:name.index("-")],
+                                       int(name[name.index("-") + 1:])))
             while ids:
-                result.append((names, domain, ids[:8]))
+                result.append((names, domain[0] if len(names) == 1 else None, ids[:8]))
                 ids = ids[8:]
     return result

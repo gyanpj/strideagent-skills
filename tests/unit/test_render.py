@@ -1,4 +1,4 @@
-"""report.html and threats.csv: the page takes data only as data, and nothing else is lost."""
+"""additional-details.html and threats.csv: data stays data, and no other file is lost."""
 import base64
 import csv
 import hashlib
@@ -183,10 +183,10 @@ class SheetTest(ReportCase):
         rows = self.rows(self.threat(10, "Low", 9.0), self.threat(3, "High", 7.0),
                          self.threat(12, "High", 8.0), self.threat(2, "High", 8.0),
                          self.threat(1, "Informational", 9.9, flows=[1, 2],
-                                     people_can_be_harmed=True))
+                                     people_can_be_harmed=True, notes="see 1, 2"))
         self.assertEqual(["ID", "ORD-2", "ORD-12", "ORD-3", "ORD-10", "ORD-1"],
                          [row[0] for row in rows])
-        self.assertIn("1, 2", rows[-1])
+        self.assertIn("see 1, 2", rows[-1])
         self.assertIn("yes", rows[-1])
         self.assertEqual({len(render.COLUMNS)}, set(map(len, rows)))
 
@@ -215,7 +215,7 @@ class MergedActionTest(ReportCase):
 
 
 class OutputTest(ReportCase):
-    names = ("report.html", "threats.csv", "results.json")
+    names = ("additional-details.html", "threats.csv", "results.json")
 
     def setUp(self):
         super().setUp()
@@ -231,7 +231,7 @@ class OutputTest(ReportCase):
     def test_written_together_and_the_same_again(self):
         data = self.report()
         first = self.files()
-        self.assertEqual(data, json.loads(block(first["report.html"])))
+        self.assertEqual(data, json.loads(block(first["additional-details.html"])))
         self.assertIn("ORD-1", first["threats.csv"].decode("utf-8-sig"))
         self.report()
         self.assertEqual(first, self.files())
@@ -260,7 +260,7 @@ class OutputTest(ReportCase):
         (self.out / "results.json").unlink()
         self.change()
         self.report()  # the page signs itself, and names the spreadsheet
-        (self.out / "report.html").unlink()
+        (self.out / "additional-details.html").unlink()
         self.add("DATA-02", key="more", title="Another")
         self.report()  # the earlier results.json gives the spreadsheet
 
@@ -319,12 +319,12 @@ class OutputTest(ReportCase):
 
         with mock.patch.object(os, "replace", watch):
             self.report()
-        self.assertEqual([signal.SIG_IGN] * 3, handlers)
+        self.assertEqual([signal.SIG_IGN] * 5, handlers)  # with the two reports
 
     def test_an_earlier_file_is_read_only_up_to_the_limit(self):
         self.report()
         with check.opened_run(self.options()) as opened:
-            self.assertEqual(4, len(render.read_old(opened.results, "report.html", 3)))
+            self.assertEqual(4, len(render.read_old(opened.results, "additional-details.html", 3)))
 
     def test_a_file_that_appears_is_not_replaced(self):
         real = render.refuse_others
@@ -337,7 +337,7 @@ class OutputTest(ReportCase):
                 self.assertRaisesRegex(safefiles.Stop, "threats.csv could not be written"):
             self.report()
         self.assertEqual(b"theirs", (self.out / "threats.csv").read_bytes())
-        self.assertFalse((self.out / "report.html").exists())  # it is put in place last
+        self.assertFalse((self.out / "additional-details.html").exists())  # it is put in place last
 
     @needs_unix
     def test_an_output_that_is_no_file(self):

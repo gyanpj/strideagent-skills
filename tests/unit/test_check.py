@@ -14,6 +14,7 @@ from tests.support import (
     ROOT,
     TempCase,
     make_answers,
+    make_entries,
     make_model,
     make_target,
     needs_unix,
@@ -78,6 +79,7 @@ class CheckCase(TempCase):
         target = self.target or make_target()
         (self.out / "target.json").write_text(json.dumps(target))
         (self.out / "model.json").write_text(json.dumps(make_model(target["parts"][0]["id"])))
+        (self.out / "entries.json").write_text(json.dumps(make_entries()))
         checklist.run(SimpleNamespace(out=str(self.out)))
         (self.out / "findings").mkdir()
         (self.out / "answers.json").write_text(json.dumps(make_answers()))
@@ -101,8 +103,25 @@ class CheckCase(TempCase):
              "searched": ["app.py"]}
             for attack in group["attacks"]]}
 
-    def write(self, data, number=1):
+    def write(self, data, number=1, cover=True):
+        """Write findings. With cover, results that do not name their entries name E1."""
         path = self.out / f"findings/{number:02}.json"
+        with contextlib.suppress(Exception):  # some tests write what is broken
+            whole = {attack["id"] for attack in self.group(number)["attacks"]
+                     if attack.get("per_entry")}
+            for result in data["results"] if cover else ():
+                if len(result.get("threat_keys", [])) > 1:  # then each threat has its own
+                    for item in data["threats"]:
+                        if item["key"] in result["threat_keys"]:
+                            item.setdefault("evidence", result["evidence"])
+                if result["attack_id"] in whole and result["result"] == "mitigated":
+                    result.setdefault("entries_clear", ["E1"])
+                if result["attack_id"] in whole and result["result"] == "threat" and not (
+                        {"entries_clear", "entries_affected"} & set(result)):
+                    result["entries_affected"] = ["E1"]
+                    for item in data["threats"]:
+                        if item["key"] in result["threat_keys"]:
+                            item.setdefault("entries", ["E1"])
         path.write_bytes(data if isinstance(data, bytes) else json.dumps(data).encode())
 
     def check(self, number=1, **changes):
@@ -430,6 +449,7 @@ class EvidenceTest(CheckCase):
         self.assert_problem(self.result(cite()), ("CK5", "has another name on disk"))
 
     def test_each_file_is_read_once_in_a_group(self):
+        (self.out / "entries.json").unlink()  # it cites another file
         data = self.findings()
         for result in data["results"]:
             result["evidence"] = [cite(), cite(start=5, end=6)]
@@ -800,6 +820,7 @@ class MemoryTest(CheckCase):
             (self.code / f"{name}.py").write_text(f"ok_{name}()\n")
 
     def test_one_file_is_held_and_each_is_read_once(self):
+        (self.out / "entries.json").unlink()  # it cites another file
         data = self.findings()
         for result in data["results"]:
             result["evidence"] = [cite(f"{name}.py", 1, 1, f"ok_{name}()") for name in "abcab"]
@@ -882,7 +903,7 @@ class ReferenceTest(CheckCase):
     def test_keys(self):
         self.assert_problem(self.threatened({"threat_keys": []}), ("CK8", "needs a threat key"),
                             ("CK8", "no result uses"), ("CK6", "confirmed"))
-        data = self.threatened({"threat_keys": ["shared-login", "other"]})
+        data = self.threatened({"threat_keys": ["shared-login", "other"]}, evidence=[cite()])
         self.assert_problem(data, ("CK8", "no threat has the key other"))
         data = self.threatened()
         data["results"][1]["threat_keys"] = ["shared-login"]

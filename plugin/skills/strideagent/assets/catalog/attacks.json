@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_version": "0.2.0",
+  "catalog_version": "0.3.0",
   "id_digests": {
     "attacks": "281:41501abe6eea674268a8fe8a7d4ca03c33c2c1ba410ad9305eedad5d2272e980",
     "vehicle_safety": "15:cbb20613813f7c4d0fe638e098eacf35822e0d5bce434e6c46fbc92a84ea7bf1"
@@ -128,7 +128,7 @@
       "enabling_weakness": "Full objects serialized without field filtering",
       "also_required": "",
       "expected_control": "Explicit response schemas, least data returned",
-      "what_to_check": "Whole objects returned without field filtering; sensitive fields in responses that the API spec doesn't list",
+      "what_to_check": "For each route, tool, and event: the fields that it returns, compared with what the user needs. Whole objects returned without field filtering; internal settings, keys, and data of others, also if the API document lists them",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -142,7 +142,8 @@
         "reason": "Ordinary user collects extra fields",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "DATA-05",
@@ -388,7 +389,7 @@
       "enabling_weakness": "Admin and user paths share an interface",
       "also_required": "",
       "expected_control": "Separate admin network path, strong authentication",
-      "what_to_check": "Admin routes, listener bindings",
+      "what_to_check": "Admin routes, listener bindings, and each admin, debug, or monitoring page that comes with a framework or an added tool, such as an automatic admin site, management endpoints, or a test mail page",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -402,7 +403,8 @@
         "reason": "Full control if the console is not protected; PR:H if it has a strong login",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "EXPO-04",
@@ -1082,7 +1084,7 @@
       "enabling_weakness": "Authentication is opt-in per route",
       "also_required": "",
       "expected_control": "Deny by default",
-      "what_to_check": "Routes without auth middleware, allowlists",
+      "what_to_check": "Routes without auth middleware, allowlists. Go through the whole list of routes, not only the first that is open",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -1097,7 +1099,8 @@
         "reason": "Function is open to anyone",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "AUTHN-14",
@@ -1179,10 +1182,10 @@
         "Spoofing",
         "Elevation of privilege"
       ],
-      "enabling_weakness": "Guessable questions, weak or reusable reset links",
+      "enabling_weakness": "Guessable questions, weak or reusable reset links or codes, or a code that is empty by default",
       "also_required": "",
       "expected_control": "Single-use expiring links, recovery as strong as login",
-      "what_to_check": "Reset token generation, helpdesk process",
+      "what_to_check": "Reset, unlock, one-time code, and email change: how each code is made, checked, and expires, and what happens with an empty, missing, default, used, or expired code. Helpdesk process",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -1195,7 +1198,8 @@
         "reason": "Recovery is weaker than the login itself",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "AUTHN-17",
@@ -1330,7 +1334,8 @@
         "reason": "Any system on the inner network is trusted",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "AUTHN-21",
@@ -1368,7 +1373,8 @@
         "reason": "Needs the credential, but then works from anywhere",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "AUTHN-22",
@@ -1480,10 +1486,10 @@
         "Spoofing",
         "Elevation of privilege"
       ],
-      "enabling_weakness": "Legacy protocol, or proxy and application read the path differently",
+      "enabling_weakness": "A second way to log in with weaker checks, a legacy protocol, or proxy and application read the path differently",
       "also_required": "",
       "expected_control": "One enforcement point, legacy protocols disabled",
-      "what_to_check": "Alternate ports and protocols, path handling rules",
+      "what_to_check": "Every route that gives out a session or token, such as unlock, verify, refresh, API key, and partner or admin login, compared with the main login. Alternate ports and protocols, path handling rules",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -1496,7 +1502,8 @@
         "reason": "Old path skips the normal checks",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "AUTHN-26",
@@ -1658,7 +1665,8 @@
         "reason": "Any user can reach other users' records",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "AUTHZ-02",
@@ -1692,7 +1700,8 @@
         "reason": "Back end no longer knows who is asking",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "AUTHZ-03",
@@ -1729,7 +1738,8 @@
         "reason": "Ordinary user gets admin functions",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "AUTHZ-04",
@@ -1788,7 +1798,7 @@
       "enabling_weakness": "Request body bound directly to the data model",
       "also_required": "",
       "expected_control": "Allowlist writable fields",
-      "what_to_check": "Model binding and update handlers",
+      "what_to_check": "Model binding and update handlers: the fields that each update accepts, compared with those a user should change. Internal settings, status, price, owner, and role",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -1801,7 +1811,8 @@
         "reason": "User sets a protected field, such as a role",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "AUTHZ-06",
@@ -1836,7 +1847,8 @@
         "reason": "Service acts with its own higher rights",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "AUTHZ-07",
@@ -2942,7 +2954,8 @@
         "reason": "Needs a position on the network path",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "TLS-02",
@@ -3082,7 +3095,8 @@
         "reason": "Attacker on the path poses as the server",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "TLS-06",
@@ -3112,7 +3126,8 @@
         "reason": "Any internal client can call without a certificate",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "TLS-07",
@@ -3205,7 +3220,8 @@
         "reason": "Any producer can send false events",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "between_parts": true
     },
     {
       "id": "TLS-10",
@@ -3898,10 +3914,10 @@
         "Information disclosure",
         "Elevation of privilege"
       ],
-      "enabling_weakness": "Queries built from strings",
+      "enabling_weakness": "Queries built from strings, or input that keeps a special meaning in the query",
       "also_required": "",
-      "expected_control": "Parameterized queries",
-      "what_to_check": "String-built queries",
+      "expected_control": "Parameterized queries, exact comparison for identities, and special characters escaped",
+      "what_to_check": "String-built queries; also safe-looking queries that find a user or owner with LIKE, a regular expression, or an operator object, where a wildcard in the input matches the records of others",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -3915,7 +3931,8 @@
         "reason": "Full database access; PR:L if a login is needed",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "INPUT-02",
@@ -4409,10 +4426,10 @@
         "Tampering",
         "Elevation of privilege"
       ],
-      "enabling_weakness": "Order of steps not enforced by the server",
+      "enabling_weakness": "Order of steps, amounts, or limits not enforced by the server",
       "also_required": "",
-      "expected_control": "Server-side state checks",
-      "what_to_check": "State transitions",
+      "expected_control": "Server-side checks of the state and of the same amount that is used afterwards",
+      "what_to_check": "State transitions. Compare each check of a balance, price, or limit with the amount that is used after it, such as price times quantity. Try zero, negative, very large, and repeated values",
       "how_verified": "Code or config",
       "review": "To review",
       "standards": [
@@ -4425,7 +4442,8 @@
         "reason": "User skips a step, such as payment",
         "review": "Draft",
         "unsure": false
-      }
+      },
+      "per_entry": true
     },
     {
       "id": "INPUT-17",

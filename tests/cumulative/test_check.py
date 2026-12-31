@@ -8,7 +8,9 @@ from pathlib import Path
 from tests.support import (
     FAKE_AWS_KEY,
     TempCase,
+    entry,
     make_answers,
+    make_entries,
     make_model,
     make_target,
     needs_unix,
@@ -60,6 +62,11 @@ class InstalledCheckTest(TempCase):
     def check(self, *which, status=0):
         return self.sa("check", "--out", self.out, "--code", self.code, "--docs", self.docs,
                        *which, status=status)
+
+    def entries(self):
+        return make_entries(entry(evidence=[{
+            "source": "code1", "path": "api/orders.py", "start": 6, "end": 8,
+            "quote": "def read_order(order_id):"}]))
 
     def findings(self, group):
         cite = {"source": "code1", "path": "api/orders.py", "start": 6, "end": 8,
@@ -126,7 +133,9 @@ class InstalledCheckTest(TempCase):
             self.sa("checklist", "--out", self.out)
             (self.out / "findings").mkdir()
             (self.out / "answers.json").write_text(json.dumps(make_answers()))
-            report = ("report", "--out", self.out, "--code", self.code, "--docs", self.docs)
+            (self.out / "entries.json").write_text(json.dumps(self.entries()))
+            report = ("report", "--out", self.out, "--code", self.code, "--docs", self.docs,
+                      "--details", "--no-pdf")
             self.assertIn("Label: Partial", self.sa(*report))  # no group has findings yet
             for path in sorted((self.out / "groups").iterdir()):
                 group = json.loads(path.read_text())
@@ -147,7 +156,7 @@ class InstalledCheckTest(TempCase):
 
     def written(self):
         return tuple((self.out / name).read_bytes()
-                     for name in ("results.json", "report.html", "threats.csv"))
+                     for name in ("results.json", "additional-details.html", "threats.csv"))
 
     def test_hostile_text_stays_text_in_the_report(self):
         (self.code / "<img src=x onerror=a>.env").write_text("A=1\n")
@@ -181,13 +190,22 @@ class InstalledCheckTest(TempCase):
                                        "mitigation", "affected", "fix_owner",
                                        "other_party_action") for item in data["threats"]]
             (self.out / f"findings/{path.name}").write_text(json.dumps(data))
-        report = ("report", "--out", self.out, "--code", self.code, "--docs", self.docs)
+        (self.out / "entries.json").write_text(json.dumps({"format_version": 1, "entries": [
+            hostile(item, "name", "unusual_values") for item in self.entries()["entries"]]}))
+        report = ("report", "--out", self.out, "--code", self.code, "--docs", self.docs,
+                  "--details", "--no-pdf")
         self.assertNotIn("onerror", self.sa(*report))
         results, page, table = self.written()
         self.assertNotIn(b"<img", page)
         self.assertEqual(2, page.count(b"</script>"))
         block = page.split(b'id="results">')[1].split(b"</script>")[0]
         self.assertNotIn(b"<", block)
+        for paper in self.out.glob("*_Report_*.html"):  # these have no script at all
+            text = paper.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"<(?!!|/?(?:html|head|meta|title|style|body|h[123]|p|ul|ol|"
+                                      r"li|table|colgroup|col|thead|tbody|tr|th|td|br|section|div|svg|"
+                                      r"rect|text|line|path|circle)\b)")
+            self.assertIn("&lt;img src=x", text)
         self.assertEqual(json.loads(results), json.loads(block))
         rows = list(csv.reader(io.StringIO(table.decode("utf-8-sig"), newline="")))
         self.assertEqual("'" + HOSTILE, rows[1][rows[0].index("Title")])

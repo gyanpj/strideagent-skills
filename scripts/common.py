@@ -19,12 +19,13 @@ SKILL = "skills/strideagent"
 # reviewed edit. Any other file in these folders is reported, because it may be private.
 WRITTEN = (".claude-plugin/plugin.json", ".cursor-plugin/plugin.json", "plugin.json",
            f"{SKILL}/SKILL.md", *(f"{SKILL}/scripts/{name}.py" for name in (
-               "check", "checklist", "comments", "cvss", "model", "nextgroup", "office",
-               "questions", "redact", "render", "report", "sa", "safefiles", "scan", "target")))
+               "check", "checklist", "comments", "cvss", "drawing", "entries", "model", "nextgroup",
+               "office", "papers", "pdf", "questions", "redact", "render", "report", "review", "sa",
+               "safefiles", "scan", "target", "usage")))
 # Each original, and its copy inside the skill. LICENSE and NOTICE travel with the data, because
 # MITRE's terms and the license of the CVSS calculator require it in every copy (PB3).
-METHOD = ("archetypes.json", "attacks.md", "questions.md", "scope.md", "severity.md",
-          "system-model.md")
+METHOD = ("archetypes.json", "attacks.md", "design-only.md", "entries.md", "questions.md",
+          "review.md", "scope.md", "severity.md", "system-model.md")
 COPIED = {**{f"method/{name}": f"references/{name}" for name in METHOD}, **{
     name: f"assets/{name}" for name in (
         "LICENSE", "NOTICE", "catalog/attacks.json", "catalog/questions.json",
@@ -32,8 +33,9 @@ COPIED = {**{f"method/{name}": f"references/{name}" for name in METHOD}, **{
         "schemas/archetypes.schema.json", "schemas/attacks.schema.json",
         "schemas/cvss.schema.json", "schemas/files.schema.json", "schemas/findings.schema.json",
         "schemas/group.schema.json", "schemas/model.schema.json", "schemas/answers.schema.json",
-        "schemas/results.schema.json",
-        "schemas/prices.schema.json",
+        "schemas/results.schema.json", "schemas/entries.schema.json",
+        "schemas/audit.schema.json", "schemas/review.schema.json",
+        "schemas/prices.schema.json", "schemas/usage.schema.json",
         "schemas/question-list.schema.json", "schemas/questions.schema.json",
         "schemas/secrets.schema.json", "schemas/skip.schema.json", "schemas/target.schema.json",
         "report/template.html")}}

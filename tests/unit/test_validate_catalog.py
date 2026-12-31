@@ -29,10 +29,14 @@ COPIES = {f"assets/{path}" for path in (
     "schemas/questions.schema.json", "schemas/group.schema.json",
     "schemas/question-list.schema.json", "schemas/target.schema.json",
     "schemas/secrets.schema.json", "schemas/skip.schema.json",
-    "report/template.html")} | {f"references/{name}" for name in (
-    "archetypes.json", "attacks.md", "questions.md", "scope.md", "severity.md", "system-model.md")}
-NAMES = {"answers", "archetypes", "attacks", "cvss", "files", "findings", "group", "model",
-         "prices", "question-list", "questions", "results", "secrets", "skip", "target"}
+    "schemas/entries.schema.json", "schemas/audit.schema.json", "schemas/review.schema.json",
+    "schemas/usage.schema.json", "report/template.html")} | {f"references/{name}" for name in (
+    "archetypes.json", "attacks.md", "design-only.md", "entries.md", "questions.md", "review.md",
+    "scope.md", "severity.md", "system-model.md")}
+NAMES = {"answers", "archetypes", "attacks", "audit", "cvss", "entries", "files", "findings",
+         "group", "model",
+         "prices", "question-list", "questions", "results", "review", "secrets", "skip",
+         "target", "usage"}
 SECRET = 'password = "' + 'not-a-real-secret"'  # fake
 
 
@@ -627,8 +631,9 @@ class CompleteTest(TempCase):
         for name in ("assets/schemas", "references"):
             (self.root / skill / name / ".DS_Store").write_bytes(b"\xff\x00")  # must be ignored
         written = {"SKILL.md", *(f"scripts/{name}.py" for name in (
-            "check", "checklist", "comments", "cvss", "model", "nextgroup", "office", "questions",
-            "redact", "render", "report", "sa", "safefiles", "scan", "shipped", "target"))}
+            "check", "checklist", "comments", "cvss", "drawing", "entries", "model", "nextgroup",
+            "office", "papers", "pdf", "questions", "redact", "render", "report", "review", "sa",
+            "safefiles", "scan", "shipped", "target", "usage"))}
         self.assertEqual(COPIES | written, files_below(self.root / skill))
         (self.root / skill / "assets/.DS_Store2").write_bytes(b"\xff\x00")
         self.assertIn("assets/.DS_Store2", files_below(self.root / skill))

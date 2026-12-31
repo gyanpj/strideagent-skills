@@ -59,7 +59,7 @@ class InstalledChecklistTest(TempCase):
             group = json.loads((self.out / "groups" / name).read_text(encoding="ascii"))
             self.assertEqual([], list(validator.schema_problems(group, schema)))
             self.assertEqual((parts, len(expected)), (group["parts"], group["groups"]))
-            self.assertTrue(group["domain"].startswith(f"{domain}. "))
+            self.assertTrue(group["domain"].startswith(f"{domain}. " if domain else "Between"))
             self.assertEqual([records[name] for name in ids], group["attacks"])
         return sum(len(ids) for *_, ids in expected), len(expected)
 

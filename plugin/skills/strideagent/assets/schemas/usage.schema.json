@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The tokens that a run used, written by the usage command",
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0}
+  },
+  "type": "object", "additionalProperties": false, "required": ["format_version", "minutes", "price_date", "models"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "minutes": {"$ref": "#/$defs/count"},
+    "price_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "models": {"type": "array", "minItems": 1, "maxItems": 100, "items": {
+      "type": "object", "additionalProperties": false, "required": ["model", "calls", "input", "cache_write_5m", "cache_write_1h", "cache_read", "output"], "properties": {
+        "model": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,90}$"}, "calls": {"$ref": "#/$defs/count"},
+        "input": {"$ref": "#/$defs/count"}, "cache_write_5m": {"$ref": "#/$defs/count"}, "cache_write_1h": {"$ref": "#/$defs/count"},
+        "cache_read": {"$ref": "#/$defs/count"}, "output": {"$ref": "#/$defs/count"},
+        "cost_usd": {"type": "number", "minimum": 0}}}}
+  }
+}

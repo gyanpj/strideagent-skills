@@ -1,0 +1,5 @@
+# Everything is published. Nothing keeps the admin pages to the office network.
+listen: 443
+routes:
+  - prefix: /
+    to: shop:8000

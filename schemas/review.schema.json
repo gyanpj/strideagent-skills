@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The second look at merged Critical and High threats, written by the AI tool after all groups",
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "maxLength": 500},
+    "key": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,59}$"},
+    "evidence": {"type": "array", "maxItems": 10, "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "quote"], "properties": {
+        "source": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]{0,3}$"}, "path": {"type": "string", "minLength": 1, "maxLength": 1100},
+        "start": {"type": "integer", "minimum": 1}, "end": {"type": "integer", "minimum": 1},
+        "section": {"type": "string", "minLength": 1, "maxLength": 200}, "quote": {"type": "string", "maxLength": 200}}}}
+  },
+  "type": "object", "additionalProperties": false, "required": ["format_version", "threats"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "threats": {"type": "array", "maxItems": 5000, "items": {
+      "type": "object", "additionalProperties": false, "required": ["group", "key", "code", "verdict", "checks", "reason"], "properties": {
+        "group": {"type": "integer", "minimum": 1}, "key": {"$ref": "#/$defs/key"},
+        "code": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "As the review command prints it. A changed threat needs a new look"},
+        "verdict": {"enum": ["keep", "lower", "drop", "question", "hardening"], "description": "lower: supply a corrected base_vector and explain the lower impact. drop: disproved, with evidence. question: a fact is not known. hardening: missing good practice without a direct attack"},
+        "base_vector": {"type": "string", "maxLength": 200, "description": "Corrected base metrics for lower only"},
+        "checks": {"type": "object", "additionalProperties": false, "required": ["control", "reachable", "settings", "data"], "properties": {
+          "control": {"type": "string", "minLength": 1, "maxLength": 500, "description": "Where you searched for a stopping control and what you found"}, "reachable": {"$ref": "#/$defs/text"}, "settings": {"$ref": "#/$defs/text"}, "data": {"$ref": "#/$defs/text"}}},
+        "reason": {"$ref": "#/$defs/text"},
+        "same_fix_as": {"type": "object", "additionalProperties": false, "required": ["group", "key"], "description": "The main threat that the same fix closes, also in another part", "properties": {
+          "group": {"type": "integer", "minimum": 1}, "key": {"$ref": "#/$defs/key"}}},
+        "covers": {"type": "array", "maxItems": 2000, "description": "Repeats of this threat that were looked at too, and for which the same verdict holds", "items": {
+          "type": "object", "additionalProperties": false, "required": ["group", "key", "code"], "properties": {
+            "group": {"type": "integer", "minimum": 1}, "key": {"$ref": "#/$defs/key"}, "code": {"type": "string", "pattern": "^[0-9a-f]{12}$"}}}},
+        "evidence": {"$ref": "#/$defs/evidence"}}}}
+  }
+}

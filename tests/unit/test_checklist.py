@@ -70,7 +70,8 @@ class ChecklistCase(TempCase):
 
 class SelectionTest(ChecklistCase):
     def summary(self, groups):
-        return [(group["parts"], int(group["domain"].split(".")[0]),
+        return [(group["parts"], None if group["domain"] == checklist.BETWEEN
+                 else int(group["domain"].split(".")[0]),
                  [attack["id"] for attack in group["attacks"]]) for group in groups]
 
     def test_each_archetype_on_each_choice_of_platforms(self):
@@ -137,7 +138,7 @@ class SelectionTest(ChecklistCase):
         temporary = sum("level" in attack["severity"] for attack in attacks)
         self.assertGreater(temporary, 0)
         self.assertIn(f" Severity ratings are drafts: {len(attacks)} are not reviewed, and "
-                      f"{temporary} of them have a temporary level. Catalog version 0.2.0.",
+                      f"{temporary} of them have a temporary level. Catalog version 0.3.0.",
                       self.printed)
         schema = validator.load_schema("group")["properties"]["attacks"]["items"]
         severity = validator.load_schema("attacks")["properties"]["attacks"]["items"][
@@ -217,8 +218,8 @@ class SelectionTest(ChecklistCase):
         self.assertEqual([["orders"], ["billing"], ["agent"], ["alone"], ["orders", "billing"],
                           ["orders", "agent"]], units)
         shared = [group for group in groups if len(group["parts"]) == 2]
-        self.assertEqual({"3. Authentication", "4. Authorization", "5. Tenant isolation",
-                          "7. Transport security"}, {group["domain"] for group in shared})
+        self.assertEqual({checklist.BETWEEN}, {group["domain"] for group in shared})
+        self.assertEqual(2, len(shared))  # one short group for each pair
         self.assertGreater(sum(len(group["attacks"]) for group in shared[:9]), 8)  # not cut to 8
         for names in units:
             ids = [attack["id"] for group in groups if group["parts"] == names

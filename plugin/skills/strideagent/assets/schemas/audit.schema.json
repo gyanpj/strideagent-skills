@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The audit of the answers, written by the AI tool in a separate step",
+  "type": "object", "additionalProperties": false, "required": ["format_version", "answers"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "answers": {"type": "array", "maxItems": 500, "items": {
+      "type": "object", "additionalProperties": false, "required": ["question", "code", "verdict", "note"], "properties": {
+        "question": {"type": "string", "pattern": "^[A-Z]{2,10}-[0-9]{2,3}$"},
+        "code": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "As the review command prints it. A changed answer needs a new audit"},
+        "verdict": {"enum": ["supported", "partly supported", "contradicted", "no evidence"]},
+        "note": {"type": "string", "minLength": 1, "maxLength": 500, "description": "Why, and for a contradicted answer what the code does"}}}}
+  }
+}

@@ -13,14 +13,19 @@ import contextlib  # noqa: E402
 
 import check  # noqa: E402
 import checklist  # noqa: E402
+import entries  # noqa: E402
 import nextgroup  # noqa: E402
 import questions  # noqa: E402
 import report  # noqa: E402
+import review  # noqa: E402
 import scan  # noqa: E402
+import usage  # noqa: E402
 from redact import cause, shown  # noqa: E402
 from safefiles import Stop, say, warn  # noqa: E402
 
-COMMANDS = [scan, questions, checklist, nextgroup, check, report]  # with NAME, add_options, run
+# Each has NAME, HELP, add_options, and run.
+COMMANDS = [scan, questions, entries, checklist, nextgroup, check, review, usage,
+            report]
 
 
 class Parser(argparse.ArgumentParser):

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Every way into the system, one by one, written by the AI tool",
+  "$defs": {
+    "short": {"type": "string", "minLength": 1, "maxLength": 300},
+    "names": {"type": "array", "maxItems": 100, "items": {"type": "string", "minLength": 1, "maxLength": 100}},
+    "evidence": {"type": "array", "maxItems": 10, "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "quote"], "properties": {
+        "source": {"type": "string", "pattern": "^(code|docs)[1-9][0-9]{0,3}$"}, "path": {"type": "string", "minLength": 1, "maxLength": 1100},
+        "start": {"type": "integer", "minimum": 1}, "end": {"type": "integer", "minimum": 1},
+        "section": {"type": "string", "minLength": 1, "maxLength": 200}, "quote": {"type": "string", "maxLength": 200}}}}
+  },
+  "type": "object", "additionalProperties": false, "required": ["format_version", "entries"],
+  "properties": {
+    "format_version": {"type": "integer", "const": 1},
+    "none_because": {"type": "string", "minLength": 1, "maxLength": 500, "description": "Only if entries is empty: why nothing can be called, as in a library"},
+    "entries": {"type": "array", "maxItems": 2000, "description": "Never one entry for several routes, such as sign up, log in, and unlock", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "kind", "component", "login", "owner_check", "input_check", "accepts", "returns", "unusual_values"], "properties": {
+        "id": {"type": "string", "pattern": "^E[1-9][0-9]{0,3}$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Method and path of a route, or the name of a tool, job, or topic"},
+        "kind": {"enum": ["route", "tool", "job", "consumer", "admin page", "other"]},
+        "component": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$", "description": "By its id in model.json"},
+        "login": {"enum": ["yes", "none", "not needed", "unknown"], "description": "not needed: open on purpose, and note says why"},
+        "owner_check": {"enum": ["yes", "none", "not needed", "unknown"], "description": "Whether it checks that the record or function belongs to the caller"},
+        "input_check": {"enum": ["yes", "none", "not enforced", "not needed", "unknown"], "description": "not enforced: a check is declared, but this entry does not run it"},
+        "accepts": {"$ref": "#/$defs/names"}, "returns": {"$ref": "#/$defs/names"},
+        "unusual_values": {"$ref": "#/$defs/short"},
+        "note": {"$ref": "#/$defs/short"}, "evidence": {"$ref": "#/$defs/evidence"}}}},
+    "not_entries": {"type": "array", "maxItems": 2000, "description": "Places that the entries command names, but that are no way in", "items": {
+      "type": "object", "additionalProperties": false, "required": ["source", "path", "line", "reason"], "properties": {
+        "source": {"type": "string", "pattern": "^code[1-9][0-9]{0,3}$"}, "path": {"type": "string", "minLength": 1, "maxLength": 1100},
+        "line": {"type": "integer", "minimum": 1}, "reason": {"$ref": "#/$defs/short"}}}}
+  }
+}

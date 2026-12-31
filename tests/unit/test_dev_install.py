@@ -203,10 +203,11 @@ class DevInstallTest(TempCase):
         cache.mkdir()
         (cache / "sa.cpython-39.pyc").write_bytes(b"x")
         scripts = self.install_from(root) / "skills/strideagent/scripts"
-        self.assertEqual(["check.py", "checklist.py", "comments.py", "cvss.py", "model.py",
-                          "nextgroup.py", "office.py", "questions.py", "redact.py", "render.py",
-                          "report.py", "sa.py", "safefiles.py", "scan.py", "shipped.py",
-                          "target.py"],
+        self.assertEqual(["check.py", "checklist.py", "comments.py", "cvss.py", "drawing.py",
+                          "entries.py", "model.py", "nextgroup.py", "office.py", "papers.py",
+                          "pdf.py", "questions.py", "redact.py", "render.py", "report.py",
+                          "review.py", "sa.py", "safefiles.py", "scan.py", "shipped.py",
+                          "target.py", "usage.py"],
                          sorted(os.listdir(scripts)))
         (cache / "notes.txt").write_text("x")
         self.assert_not_installed(root, "extra: .*notes.txt")

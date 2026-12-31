@@ -230,11 +230,17 @@ class GapTest(ModelCase):
 
     def test_gap_without_a_threat(self):
         self.complete()
-        self.assertIn("Passed: CK1 to CK14", self.check(None))
+        self.assertIn("Passed: CK1 to CK19", self.check(None))
         for changes, record, kind, text in self.gap_cases():
             with self.subTest(text):
                 self.model(**changes)
                 (field, value), = record.items()
+                if text.endswith(("unknown", "unkn")):  # a question for the team, and no threat
+                    self.assertIn("Passed", self.check(None))
+                    self.write(self.threatened(gaps=[{**record, "gap": kind}]))
+                    self.assertIn("Passed", self.check(None))
+                    self.write(self.findings())
+                    continue
                 message = self.all_fails()
                 self.assertIn(f"model.json: {field} {value}: CK10: {text}", message)
                 self.assertIn(f"lists the gap {kind}", message)
@@ -374,7 +380,7 @@ class DomainTest(ModelCase):
         self.assertIn("CK13: no result yet for the domain(s) 10. Input", message)
         self.assertNotIn("1. Data classification", message)
         self.complete()
-        self.assertIn("Passed: CK1 to CK14", self.check(None))
+        self.assertIn("Passed: CK1 to CK19", self.check(None))
 
 
 class SafetyTest(ModelCase):

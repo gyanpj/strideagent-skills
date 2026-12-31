@@ -1,6 +1,8 @@
 # Scope and target.json
 
 - Names (of the system, parts, data types, users) cannot hold / \ : * ? " < > | or start or end with a dot or space.
+- `description`: what the product does, in one or two sentences for a manager. `use_cases`: the 3 to 6 most critical
+  ones, one short line each. `version`: only if a document, a build file, or the user names it. Leave it out if not.
 - Read every document before the code, and every document before you ask anything.
 - Also weigh trust boundaries, team ownership, and outside integrations when you propose the level.
 - **Level:** 2 is 1 to 5 services (one part), 3 is 6 to 50 (parts of 1 to 5 services, and `connections` for each

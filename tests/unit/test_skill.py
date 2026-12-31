@@ -16,13 +16,21 @@ EVERY = TEXT + "".join(METHOD.values())
 EXAMPLES = [json.loads(block) for block in re.findall(r"^```json\n(.*?)^```", TEXT, re.S | re.M)]
 SAMPLE = ROOT / "shared-tests/order-service"
 # The files of a results folder, and those of the sample that the examples cite.
-WRITTEN_BY_THE_AI = ("target.json", "answers.json", "model.json")
-RESULTS = ("model.html", "files.json", "questions.json", "results.json", "report.html",
+WRITTEN_BY_THE_AI = ("target.json", "answers.json", "model.json", "entries.json", "audit.json",
+                     "review.json")
+RESULTS = ("model.html", "files.json", "questions.json", "results.json",
+           "additional-details.html",
            "threats.csv", "findings/07.json", *WRITTEN_BY_THE_AI)
 
 
 def example(key):
-    (found,) = [item for item in EXAMPLES if key in item]
+    return find(key)
+
+
+def find(key, wanted=None):
+    """Return the example with this field, whose first record has the field wanted."""
+    (found,) = [item for item in EXAMPLES if key in item
+                and (wanted is None or wanted in item[key][0])]
     return found
 
 
@@ -83,7 +91,7 @@ class ExamplesTest(TempCase):
     """Follow SKILL.md on the sample, with its own commands and JSON."""
 
     def test_examples_match_their_schemas(self):
-        schemas = ("target", "answers", "model", "findings")
+        schemas = ("target", "answers", "model", "entries", "audit", "findings", "review")
         self.assertEqual(len(schemas), len(EXAMPLES))
         for name, data in zip(schemas, EXAMPLES):
             with self.subTest(name):
@@ -96,7 +104,8 @@ class ExamplesTest(TempCase):
             shutil.copytree(SAMPLE / folder, self.temp / folder)
         places = {"CODE": self.temp / "code", "DOCS": self.temp / "docs", "OUT": out, "N": "7"}
         commands = [line.split()[1:] for line in re.findall(r"^    (SA \w+ .*)$", TEXT, re.M)]
-        self.assertEqual(["scan", "questions", "report", "checklist", "next", "check", "report"],
+        self.assertEqual(["scan", "questions", "report", "entries", "review", "checklist", "next",
+                          "review", "check", "report"],
                          [words[0] for words in commands])
         single = re.search(r"`SA (check [^`]*--group N)`", TEXT)[1].split()
 
@@ -108,15 +117,34 @@ class ExamplesTest(TempCase):
         def write(name, data):
             (out / name).write_text(json.dumps(data))
 
-        scan, questions, draft, checklist, next_group, check_all, report = commands
+        def signed(name, field):
+            """Write an example of a second look, with the codes that the command prints."""
+            printed = run(answers if name == "audit" else threats)
+            data = find(field, "note" if name == "audit" else "verdict")
+            (record,) = data[field]
+            line = next(line for line in printed.splitlines()
+                        if record.get("question", record.get("key")) + ", code " in line)
+            write(f"{name}.json", {**data, field: [
+                {**record, "code": line.split(", code ")[1][:12]}]})
+
+        (scan, questions, draft, entries, answers, checklist, next_group, threats, check_all,
+         report) = commands
+        report = [*report, "--no-pdf"]
         run(scan)
         write("target.json", example("parts"))
         run(questions, 1)  # not confirmed
         write("target.json", {**example("parts"), "confirmed_by_user": True})
         run(questions)
-        write("answers.json", example("answers"))
+        write("answers.json", find("answers", "basis"))
         write("model.json", example("zones"))
         self.assertIn("model.html is written", run(draft))
+        self.assertIn("in the code look like a way in", run(entries))
+        entry = find("entries", "id")
+        write("entries.json", {**entry, "not_entries": [
+            {"source": source, "path": path, "line": int(line), "reason": "Not in the example"}
+            for source, path, line in re.findall(
+                r"^  (code1)/(\S+), line (\d+):", run(entries), re.M)]})
+        signed("audit", "answers")
         run(checklist)
         self.assertIn("Group 1 of", run(next_group))
         findings = example("results")
@@ -130,6 +158,8 @@ class ExamplesTest(TempCase):
         (out / "findings").mkdir()
         write("findings/07.json", {**findings, "results": findings["results"] + rest})
         self.assertIn("Passed", run(single))
+        signed("review", "threats")
+        self.assertIn("Every Critical or High threat has a second look", run(threats))
         run(check_all, 1)  # the other groups are not done
         self.assertIn("Partial", run(report))
         self.assertEqual(1, len(json.loads((out / "results.json").read_bytes())["threats"]))

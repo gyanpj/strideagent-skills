@@ -30,6 +30,7 @@ MAX_ALLOWED = 200  # characters of allowed values shown in a message
 SHARED = {"secrets": "assets/rules/secrets.json", "skip": "assets/rules/skip.json",
           "attacks": "assets/catalog/attacks.json", "archetypes": "references/archetypes.json",
           "questions": "assets/catalog/questions.json", "cvss": "assets/rules/cvss.json",
+          "prices": "assets/rules/prices.json",
           "template": "assets/report/template.html"}
 # What nobody can see: spaces, and characters without a shape. Written out, so that every language
 # and version agrees. A text with nothing else counts as empty.
@@ -274,9 +275,10 @@ def installed():
 @functools.cache
 def load_schema(name):
     schema = parse_json(installed()[f"assets/schemas/{name}.schema.json"])
-    # results.json holds model.json as it is, so its schema is that of the model.
-    model = {"model.schema.json": load_schema("model")} if name == "results" else {}
-    return filled_in(schema, {**schema.get("$defs", {}), **model})
+    # results.json holds model.json and usage.json as they are, so it has their schemas.
+    others = {f"{one}.schema.json": load_schema(one)
+              for one in (("model", "usage") if name == "results" else ())}
+    return filled_in(schema, {**schema.get("$defs", {}), **others})
 
 
 @functools.cache

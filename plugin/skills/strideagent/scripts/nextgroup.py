@@ -7,7 +7,9 @@ import functools
 
 import check
 import checklist
+import entries
 import model
+import review
 from redact import shown
 from safefiles import Stop
 
@@ -71,22 +73,48 @@ def find(run):
             left += 1
             first = first or (number, problems)
     open_gaps = collections.defaultdict(list)
-    for field, which, kind, _ in model.gaps(run.model, run.target):
-        if (field, which, kind) not in linked:
+    for field, which, kind, problem in model.gaps(run.model, run.target):
+        if (field, which, kind) not in linked and not problem.endswith("unknown"):
             open_gaps[f"{field} {which}"].append(kind)
     return first or (None, []), left, open_gaps, skipped, written_threats
 
 
 def earlier(run, parts, threats):
-    """Return the lines that name the threats of these parts, to refer to them."""
+    """Show earlier causes across parts, with local ones first."""
     own = model.known_ids(run.model, run.target)["components"]
-    found = [f"  group {number}, key {threat['key']}: {shown(threat['title'], 120)}"
-             for number, threat in threats if own.get(threat["component"]) in parts]
+    ordered = sorted(threats, key=lambda pair: own.get(pair[1]["component"]) not in parts)
+    found = [f"  group {number}, key {threat['key']}: "
+             f"{shown(threat['title'], 120)} ({threat['component']})" for number, threat in ordered]
     if not found:
         return []
     more = [f"  and {len(found) - MAX_THREATS} more"] if len(found) > MAX_THREATS else []
-    return ["Threats written so far for this part. If one of them has the same cause and the same "
-            "fix as a threat of yours, give yours same_weakness_as:", *found[:MAX_THREATS], *more]
+    return ["Earlier threats across all parts. Same cause and same fix? Would one change by one "
+            "team close both? If so, give yours same_weakness_as:", *found[:MAX_THREATS], *more]
+
+
+def to_cover(run, parts, attacks):
+    """Return the lines about the entries that each result of these attacks must cover."""
+    own = entries.of_parts(run, parts)
+    names = [attack["id"] for attack in attacks if attack.get("per_entry")]
+    if len(parts) > 1 or not own or not names:
+        return []
+    return [f"For {', '.join(names)}: look at every one of these {len(own)} entries, also after "
+            "the first hit. A result threat or mitigated puts each in entries_affected or "
+            "entries_clear:",
+            *(f"  {name}: {shown(entry['name'], 100)}" for name, entry in own.items())]
+
+
+def first_entries(run):
+    """Return what to do about entries.json before the attacks, or None."""
+    left = entries.unlisted(run.entries or {"entries": []}, entries.find_hits(run))
+    if not run.entries:
+        return (f"First write {entries.ENTRIES}, with every way into the system, as step 4 says. "
+                f"Run entries: it names {len(left)} place(s) in the code to start with.")
+    if left:
+        return "\n".join([f"First add to {entries.ENTRIES} what these {len(left)} place(s) in the "
+                          "code open, or name them in not_entries with the reason:",
+                          *entries.lines_of(left)])
+    return None
 
 
 def describe(run, number, problems, left, gaps, threats):
@@ -94,7 +122,7 @@ def describe(run, number, problems, left, gaps, threats):
     parts, attacks = run.groups[number - 1]
     name = f"{number:02}.json"
     lines = [f"Group {number} of {len(run.groups)}. {left} group(s) not done, with this one.",
-             f"Domain: {attacks[0]['domain']}",
+             f"Domain: {checklist.domain_of(parts, attacks)}",
              f"Part, for every result: {'+'.join(parts)}"
              + (". Check only the flows between these two parts" if len(parts) > 1 else ""),
              f"Read all of {checklist.GROUPS}/{name} in the --out folder: it says for each attack "
@@ -102,6 +130,7 @@ def describe(run, number, problems, left, gaps, threats):
              f"Write {check.FINDINGS}/{name} there, with \"group\": {number} and one result for "
              f"each of these {len(attacks)} attack(s):",
              *(f"  {attack['id']}: {attack['attack']}" for attack in attacks)]
+    lines += to_cover(run, parts, attacks)
     lines += earlier(run, parts, threats)
     if gaps:
         listed = "; ".join(f"{where}: {', '.join(kinds)}" for where, kinds in gaps.items())
@@ -128,6 +157,13 @@ def run(options):
         if count:
             return "\n  ".join([f"First fix these {count} problem(s), at most {check.MAX_SHOWN} "
                                 "shown, then run next again:", *wrong, *changed])
+        missing = first_entries(opened)
+        if missing:
+            return "\n".join([*changed, missing])
+        waiting = review.counts(opened)
+        if waiting["answers"]:
+            changed.append(f"{waiting['answers']} answer(s) have no audit yet: run review "
+                           "--answers.")
         if number:
             return "\n".join([*changed, describe(opened, number, problems, left, gaps, threats)])
         # Each file passes on its own. What only all of them together show is left for check.
@@ -137,6 +173,15 @@ def run(options):
         return "\n  ".join([f"Every group has findings that pass on their own, but the check of "
                             f"all of them shows {count} problem(s). At most {check.MAX_SHOWN} are "
                             "shown. Fix the cause, then run next again:", *problems, *changed])
+    if waiting["answers"]:  # also those that were added for the scores
+        return "\n".join([f"All {len(opened.groups)} group(s) are done. First run review --answers "
+                          f"until no answer is left: {waiting['answers']} have no audit yet. Then "
+                          "look again at the results that relied on a contradicted one, and run "
+                          "next.", *changed[:-1]])
+    if waiting["threats"]:
+        return "\n".join([*changed, f"All {len(opened.groups)} group(s) are done and the check "
+                          f"passes. {waiting['threats']} threat(s) need a second look before the "
+                          "report: run review --threats."])
     partial = (f" {skipped} attack(s) are not assessed, so the report will be Partial."
                if skipped else "")
     return "\n".join([*changed, f"All {len(opened.groups)} group(s) are done and the check passes."

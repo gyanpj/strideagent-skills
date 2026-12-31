@@ -33,6 +33,11 @@ SHIPPED = {
     f"{SKILL}/scripts/model.py", f"{SKILL}/scripts/report.py",
     f"{SKILL}/assets/schemas/model.schema.json", f"{SKILL}/assets/schemas/answers.schema.json",
     f"{SKILL}/assets/schemas/results.schema.json",
+    *(f"{SKILL}/assets/schemas/{name}.schema.json"
+      for name in ("audit", "entries", "review", "usage")),
+    *(f"{SKILL}/scripts/{name}.py" for name in (
+        "drawing", "entries", "papers", "pdf", "review", "usage")),
+    *(f"{SKILL}/references/{name}.md" for name in ("design-only", "entries", "review")),
 }
 
 

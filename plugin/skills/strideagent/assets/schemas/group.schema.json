@@ -22,6 +22,8 @@
         "stride": {"type": "array", "items": {"type": "string"}}, "enabling_weakness": {"type": "string"},
         "also_required": {"type": "string"}, "expected_control": {"type": "string"}, "what_to_check": {"type": "string"},
         "how_verified": {"type": "string"}, "review": {"type": "string"}, "standards": {"type": "array", "items": {"type": "string"}},
+        "per_entry": {"type": "boolean", "const": true, "description": "Its result names every entry of entries.json that was checked"},
+        "between_parts": {"type": "boolean", "const": true, "description": "Also checked on the flows between two parts"},
         "attack_techniques": {"type": "array", "items": {"type": "string"}},
         "severity": {"type": "object", "additionalProperties": false, "required": ["vector", "reason", "review", "unsure"], "properties": {
           "vector": {"type": "string"}, "reason": {"type": "string"}, "review": {"type": "string"}, "unsure": {"type": "boolean"}, "level": {"type": "string", "description": "Temporary, chosen by the project owner, only while the draft is unsure. It counts instead of the level calculated from the vector, also if the vector says that people can be harmed"}}}}}}

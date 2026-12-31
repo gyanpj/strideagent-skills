@@ -10,8 +10,10 @@ from tests.support import (
     FAKE_AWS_KEY,
     ROOT,
     component,
+    entry,
     flow,
     make_answers,
+    make_entries,
     make_target,
     part,
 )
@@ -87,7 +89,7 @@ class FitTest(ReportCase):
         self.complete()
         cases = {"CK8": [{"question": "CORE-999", "dropped": "x"}],
                  "CK3": [{"question": "CORE-02", "answer": "Orders"}],
-                 "CK12": [{"question": "CORE-01", "dropped": "see www.example"}],
+                 "CK12": [{"question": "CORE-02", "dropped": f"see {FAKE_AWS_KEY}"}],
                  "CK1": [{"answer": "no question"}]}
         for rule, answers in cases.items():
             with self.subTest(rule):
@@ -141,6 +143,8 @@ class LabelTest(ReportCase):
 
     def test_no_documents_and_missing_artifacts_are_preliminary(self):
         self.model(missing_artifacts=["design document"])
+        (self.out / "entries.json").write_text(json.dumps(make_entries(entry(
+            evidence=[cite("app.py", 1, 1, "import db")]))))
         (self.docs / "design.md").unlink()
         (self.docs / "diagram.png").unlink()
         self.rescan()
@@ -149,8 +153,10 @@ class LabelTest(ReportCase):
                                             "missing: design document"]), self.labels())
         (self.code / "app.py").unlink()
         (self.code / "notes.md").unlink()
+        (self.out / "entries.json").unlink()
         self.rescan()
-        self.assertIn("there is no code", self.labels()[1])
+        self.assertIn("There is no code yet", " ".join(self.labels()[1]))
+        self.assertIn("Design-based", self.labels()[0])
 
     def test_both(self):
         self.model(missing_artifacts=["design document"])
@@ -202,10 +208,7 @@ class AnswerRulesTest(ReportCase):
         cases = {"cannot be blank": [{"question": "CORE-02", "answer": " ", "basis": "confirmed"}],
                  "reason to drop a question, cannot be blank": [
                      {"question": "CORE-80", "dropped": "\u00a0"}],
-                 "always asked, so it cannot be dropped": [
-                     {"question": "CORE-02", "dropped": "Not relevant"}],
-                 "cannot be inferred": [
-                     {"question": "CORE-85", "answer": "Yes", "basis": "inferred"}]}
+                 }
         for message, answers in cases.items():
             with self.subTest(message):
                 self.answer(*answers)
@@ -216,6 +219,18 @@ class AnswerRulesTest(ReportCase):
                      "evidence": [cite()]},
                     {"question": "CORE-85", "answer": "Yes", "basis": "confirmed"})
         self.report()
+
+    def test_every_real_answer_is_accepted(self):
+        """AC1: how it is known, and whether it can be, is for the audit."""
+        self.complete()
+        self.answer({"question": "CORE-02", "dropped": "Not relevant"},
+                    {"question": "CORE-85", "answer": "See https://wiki.example/x",
+                     "basis": "inferred"},
+                    {"question": "CORE-80", "answer": "Yes", "basis": "documented"})
+        states = {item["id"]: item for item in self.report()["questions"]}
+        self.assertEqual(["dropped", "answered", "answered"], [
+            states[name]["state"] for name in ("CORE-02", "CORE-85", "CORE-80")])
+        self.assertEqual("supported", states["CORE-85"]["audit"])
 
     def test_a_question_that_must_be_answered_stops_the_report(self):
         self.complete()
@@ -229,7 +244,7 @@ class AnswerRulesTest(ReportCase):
                 message = self.refused("answers.json: CORE-01: CK3", "Ask the user this question: ")
                 self.assertIn("answers.json: CORE-01: CK3", self.all_fails())
                 self.assertIn("Ask the user", self.fails(number=1))
-                self.assertFalse((self.out / "report.html").exists(), message)
+                self.assertFalse((self.out / "additional-details.html").exists(), message)
 
     def test_scoring_questions_are_assumptions_once_there_is_a_threat(self):
         self.complete()
@@ -249,7 +264,9 @@ class AnswerRulesTest(ReportCase):
             with self.subTest(rule):
                 self.answer({"question": "CORE-02", "answer": "A", "basis": "documented",
                              "evidence": [cite(), item]})
-                self.refused(f"answers.json: answers[1] (CORE-02): {rule}: evidence[1]")
+                (found,) = [one for one in self.report()["questions"] if one["id"] == "CORE-02"]
+                self.assertEqual((1, 1), (found["quotes_not_found"], len(found["evidence"])))
+                (self.out / "results.json").unlink()
                 self.answer()
                 self.model(flows=[flow(evidence=[item])])
                 self.refused(f"model.json: flows[0]: {rule}: evidence[0]")
@@ -285,7 +302,7 @@ class NoRealAnswerTest(ReportCase):
                 self.answers({**entry, "answer": text})
                 self.refused("answers.json: CORE-01: CK3: it must have a real answer")
         self.answers({**entry, "answer": "A shop", "basis": "assumed"})
-        self.refused("CORE-01: CK3", "not an assumed one")
+        self.report()
         for text in ("A shop", "An unknown number of shops use it"):
             self.answers({**entry, "answer": text})
             self.report()
@@ -309,7 +326,7 @@ class NoRealAnswerTest(ReportCase):
                 (record,) = [item for item in self.report()["questions"] if item["id"] == "CORE-17"]
                 self.assertEqual(("answered", text), (record["state"], record["text"]))
 
-    def test_documented_and_inferred_answers_need_evidence(self):
+    def test_answers_without_evidence_are_accepted(self):
         self.complete()
         core = make_answers()["answers"][0]
         entry = {"question": "CORE-02", "answer": "All customers"}
@@ -317,7 +334,7 @@ class NoRealAnswerTest(ReportCase):
             for more in ({}, {"evidence": []}):
                 with self.subTest(basis, more=more):
                     self.answers(core, {**entry, "basis": basis, **more})
-                    self.refused("answers[1] (CORE-02): CK3: a documented or inferred answer")
+                    self.report()
             self.answers(core, {**entry, "basis": basis, "evidence": [cite()]})
             self.report()
         for basis in ("confirmed", "assumed"):
@@ -327,18 +344,10 @@ class NoRealAnswerTest(ReportCase):
     def test_messages_say_what_to_do(self):
         self.complete()
         core = make_answers()["answers"][0]
-        self.answers(core, {"question": "CORE-02", "dropped": "x"})
-        self.refused("answers[1] (CORE-02): CK3",
-                     "cannot be dropped. Ask the user, or leave the entry out")
-        fixed = next(item["id"] for item in safefiles.load_shared("questions")[0]["questions"]
-                     if item["can_be_inferred"] == "No" and item["id"].startswith("CORE-")
-                     and item["id"] != "CORE-01")
-        self.answers(core, {"question": fixed, "answer": "A", "basis": "inferred",
-                            "evidence": [cite()]})
-        self.refused(f"({fixed}): CK3", "cannot be inferred. Ask the user, or leave the entry out")
-        self.answers(core, {"question": "CORE-02", "answer": "A", "basis": "confirmed",
-                            "evidence": [cite(".env", quote="A=1\n")]})
+        self.answers(core)
+        self.model(flows=[flow(evidence=[cite(".env", quote="A=1\n")])])
         message = self.refused("(secret-file), so it cannot be cited. Cite another file")
+        self.model()
         self.assertNotIn("searched", message)
         (self.out / "answers.json").write_text("{")
         message = self.refused("answers.json: file: CK1")
@@ -548,7 +557,7 @@ class CodeTest(ReportCase):
         self.rescan()
         self.complete()
         reasons = [item["reason"] for item in self.report()["reasons"]]
-        self.assertEqual(["there is no code"], reasons)
+        self.assertEqual([True], ["There is no code yet" in reason for reason in reasons])
         (self.code / "main.py").write_text("import db\n")
         self.rescan()
         self.assertEqual(["Complete"], self.report()["labels"])

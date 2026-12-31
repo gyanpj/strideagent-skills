@@ -8,3 +8,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 [lint.isort]
 # The folder report/ holds the template, not the shipped module of that name.
 known-third-party = ["report"]
+
+[lint.per-file-ignores]
+# Samples of other projects, whose own package ruff takes for one of others.
+"shared-tests/*" = ["I001"]
