@@ -55,7 +55,7 @@ class RepeatOrderTest(RunsCase):
 
     def places(self, level):
         """Return (main, repeat) places: the repeat after and before its main threat."""
-        late = ("AUTHN-01", level > 2)  # in levels 3 and 4 the group of the pair, which is last
+        late = ("AUTHN-20", level > 2)  # in levels 3 and 4 the group of the pair, which is last
         return {"after": (("DATA-02", False), late), "before": (("LOG-01", False), late),
                 "repeat first": (("LOG-01", False), ("DATA-02", False))}
 
@@ -64,7 +64,7 @@ class RepeatOrderTest(RunsCase):
             for order, places in self.places(level).items():
                 with self.subTest(level=level, order=order):
                     (self.out / "target.json").write_text(json.dumps(target(level)))
-                    for name in ("groups", "findings", "results.json", "report.html",
+                    for name in ("groups", "findings", "results.json", "additional-details.html",
                                  "threats.csv"):
                         path = self.out / name
                         if path.exists():
@@ -113,7 +113,7 @@ class OlderFileTest(RunsCase):
         return data
 
     def save(self, data):
-        for name in ("report.html", "threats.csv"):
+        for name in ("additional-details.html", "threats.csv"):
             (self.out / name).unlink()
         (self.out / "results.json").write_text(json.dumps(data))
 
@@ -184,16 +184,19 @@ class SeenRepeatTest(ReportCase):
                  same_weakness_as={"group": 1, "key": "main"})
         (found,) = self.report()["threats"]
         (view,) = found["also_found"]
-        self.assertEqual(("needs confirmation", "api", "worker", "confirmed"), (
+        # What is proven is shown, and its note tells that it may be more severe.
+        self.assertEqual(("confirmed", "worker", "api", "needs confirmation"), (
             found["status"], found["component"], view["component"], view["status"]))
         self.assertIn(view["level"], report.LEVELS)
-        self.assertLess(view["score"], found["score"])
-        self.assertGreater(view["score"], 0)
+        self.assertGreater(view["score"], found["score"])
+        self.assertIn(f"up to {view['score']}", found["notes"])
+        self.assertEqual("threat", found["kind"])
         self.assertIn("1 repeat of these threats are listed inside them", self.text)
         self.assertEqual(1, self.results()["counts"]["repeats"])
         head, row = csv.reader(io.StringIO((self.out / "threats.csv").read_text("utf-8-sig")))
-        self.assertEqual(f"CONFIRMED ONLY HERE: Proven there; confirmed; worker; {view['level']}; "
-                         f"{view['score']}", row[head.index("Same weakness also found as")])
+        self.assertEqual("Proven there", row[head.index("Title")])
+        self.assertEqual("The worker", row[head.index("Component")])
+        self.assertEqual("The api, The worker", row[head.index("All affected components")])
         self.assertEqual({"main": "ORD-1"}, {item["key"]: item["id"]
                                              for item in self.report()["threats"]})
 
@@ -277,7 +280,7 @@ class LowAndBlindTest(ReportCase):
 
     def test_draft_refuses_a_wrong_answer_already(self):
         (self.out / "answers.json").write_text(json.dumps({"format_version": 1, "answers": [
-            {"question": "CORE-01", "answer": "A shop", "basis": "assumed"}]}))
+            {"question": "CORE-01", "answer": "unknown", "basis": "assumed"}]}))
         with self.assertRaisesRegex(Exception, "model.html was not written(.|\\n)*answers.json"):
             self.draw()
         (self.out / "answers.json").unlink()

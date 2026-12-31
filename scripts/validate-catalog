@@ -51,6 +51,7 @@ NEEDED = {"secrets": ("patterns", "not_secret"), "questions": ("questions",),
           "findings": ("group", "results", "threats"),
           "model": ("components", "flows", "boundaries"), "answers": ("answers",),
           "results": ("labels", "threats", "last_threat_number"),
+          "entries": ("entries",), "audit": ("answers",), "review": ("threats",),
           "target": ("level", "parts", "connections", "data_types", "users", "confirmed_by_user")}
 FILLED = {"cvss", "secrets", "skip"}  # an empty list in these would turn a rule off without a word
 # The lists of records with an ID, and the files that declare which IDs these lists must have.
@@ -189,7 +190,8 @@ def usable_schema(data, name):
     for key, definition in shared.items():  # without references, so that none is left in them
         check_schema(definition, f"{where}: $defs.{key}", filled=name in FILLED)
     root = {key: value for key, value in data.items() if key not in ("$schema", "$defs")}
-    other = {"model.schema.json": load_schema("model")} if name == "results" else {}
+    other = {f"{one}.schema.json": load_schema(one)
+             for one in (("model", "usage") if name == "results" else ())}
     check_schema(root, where, [*(f"#/$defs/{key}" for key in shared), *other], name in FILLED)
     if not (needed <= set(root.get("required", ()))
             and root["properties"]["format_version"] == {"type": "integer", "const": 1}):

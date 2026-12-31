@@ -145,6 +145,8 @@ class Sources:
         self.skipped = {(item["source"], item["path"]): item["reason"] for item in data["skipped"]}
         self.roots, self.read, self.documents = roots, {}, {}
         self.uncompared, self.first_uncompared = 0, []  # quotes of PDF, Office, and image files
+        # Without code or config, the design is what a threat model can be made from.
+        self.design = all(not_code_file(item, item) for item in data["files"])
 
     def forget(self):
         """Read the files of the next group anew."""
@@ -282,7 +284,7 @@ def check_evidence(item, sources):
     text = sources.text(record) if is_compared(record) else sources.document(record)
     if isinstance(text, str):
         return ("CK5", f"{name} {text}"), None
-    weak = not_code_file(item, record)
+    weak = None if sources.design else not_code_file(item, record)
     if is_office(record):
         section = item["section"].strip().strip("[]")
         if section not in text:
@@ -301,7 +303,7 @@ def check_evidence(item, sources):
         return ("CK5", f"the quote is not in the cited part of {name}. Quote the lines as they "
                 "are, with each secret written as its label. For a secret that the scan did not "
                 "find, quote only the part of the line before it, and never the secret"), None
-    if not weak and not from_code:
+    if not weak and not from_code and not sources.design:
         weak = f"fewer than {CODE_QUOTE} characters of the quote are outside comments"
         if not text.known:
             weak += (". The comments of this file type are not known, so a line that begins with "
@@ -326,11 +328,13 @@ def count_uncompared(item, sources, name):
             name()
 
 
-def cited_outside_findings(data, answers):
-    """Yield (file, record, its evidence) of model.json and answers.json."""
+def cited_outside_findings(data, answers, entries):
+    """Yield (file, record, its evidence) of model.json, entries.json, and answers.json."""
     for field in ("components", "flows"):
         for index, record in enumerate(data[field] if data else []):
             yield model.MODEL, f"{field}[{index}]", record.get("evidence", [])
+    for index, entry in enumerate(entries["entries"] if entries else []):
+        yield "entries.json", f"entries[{index}] ({entry['id']})", entry.get("evidence", [])
     for index, entry in enumerate(answers["answers"] if answers else []):
         yield model.ANSWERS, f"answers[{index}] ({entry['question']})", entry.get("evidence", [])
 
@@ -377,9 +381,14 @@ def changed_note(changed):
 
 
 def check_outside_findings(run, report):
-    """Check CK4 and CK5 for the evidence of model.json and answers.json."""
+    """Check CK4 and CK5 for the evidence of model.json, entries.json, and answers.json.
+
+    What is wrong with the evidence of an answer is no problem. It is kept in run.doubts.
+    """
+    run.doubts.clear()
     cited = [(file, record, f"evidence[{at}]", item)
-             for file, record, evidence in cited_outside_findings(run.model, run.answers)
+             for file, record, evidence in cited_outside_findings(run.model, run.answers,
+                                                                 run.entries)
              for at, item in enumerate(evidence)]
     verdicts = check_all([item for *_, item in cited], run.sources)
     for (file, record, where, item), (problem, _) in zip(cited, verdicts):
@@ -387,7 +396,10 @@ def check_outside_findings(run, report):
         if problem and skipped:  # the advice about a threat does not fit here
             problem = "CK4", (f"the scan skipped this file ({skipped}), so it cannot be cited. "
                               "Cite another file, or leave this evidence out")
-        if problem:
+        if problem and file == model.ANSWERS:  # an answer is accepted, and its audit is told
+            question = record.split("(")[1].rstrip(")")
+            run.doubts.setdefault(question, []).append(f"{where}: {problem[1]}")
+        elif problem:
             report(file, record, problem[0], f"{where}: {problem[1]}")
         else:
             count_uncompared(item, run.sources,
@@ -423,12 +435,15 @@ def check_result(result, verdicts, sources, report):
             count_uncompared(item, sources,
                              functools.partial(report, None, f"evidence[{index}]"))
     if kind == "mitigated" and not cited:
-        report("CK6", explain("a mitigated result must cite code or config, not only comments, "
-                              "that passes CK4 and CK5", reasons))
+        report("CK6", "a mitigated result must cite where the design states the control"
+               if sources.design else explain(
+                   "a mitigated result must cite code or config, not only comments, that passes "
+                   "CK4 and CK5", reasons))
     # A file with a problem still says where the AI tool looked, so CK7 does not add to it.
-    if (kind == "threat" and all(not_code_file(item, sources.listed.get(
-            (item["source"], item["path"]))) for item in evidence)
-            and all(map(is_blank, result.get("searched", [""])))):
+    in_code = sources.design and evidence or any(
+        not not_code_file(item, sources.listed.get((item["source"], item["path"])))
+        for item in evidence)
+    if kind == "threat" and not in_code and all(map(is_blank, result.get("searched", [""]))):
         report("CK7", "a threat without evidence from a code or config file (not prose, a "
                       "document, or a docs folder) must list in searched where you looked")
     if kind == "not applicable" and all(map(is_blank, result.get("searched", [""]))):
@@ -485,13 +500,16 @@ def gap_problems(threat):
 
 
 def threats_of(run, number):
-    """Return {key: (part of its component, whether it is a repeat)} of the findings of a group.
-
-    Return None if that group has no findings file that matches its schema.
-    """
+    """Return {key: whether it repeats another finding}, or None for an unusable group."""
     if not 1 <= number <= len(run.groups) or not run.model:
         return None
-    parts = model.known_ids(run.model, run.target)["components"]
+    data = read_group(run, number)
+    return data and {threat["key"]: "same_weakness_as" in threat
+                     for threat in data["threats"]}
+
+
+def read_group(run, number):
+    """Return the findings of a group, or None if there are none that match the schema."""
     try:
         with checklist.opened(run.results, FINDINGS) as folder:
             with folder.open_file(f"{number:02}.json") as stream:
@@ -501,8 +519,7 @@ def threats_of(run, number):
             return None
     except (AttributeError, OSError, Changed, Stop, ValueError, RecursionError):
         return None
-    return {threat["key"]: (parts.get(threat["component"]), "same_weakness_as" in threat)
-            for threat in data["threats"]}
+    return data
 
 
 def repeat_problem(threat, number, known):
@@ -514,12 +531,38 @@ def repeat_problem(threat, number, known):
     if main["key"] not in there:
         return (f"same_weakness_as names no threat: the findings of group {main['group']} do not "
                 "have this key, or are missing or not usable")
-    part, repeats = there[main["key"]]
-    if repeats:
+    if there[main["key"]]:
         return "same_weakness_as names a threat that is a repeat itself. Name the main threat"
-    if part != known["components"].get(threat["component"]):
-        return "same_weakness_as names a threat of another part. Keep the two threats apart"
     return None
+
+
+def entry_problems(result, own):
+    """Yield why a result does not cover the entries of its part. own are their IDs (CL-3)."""
+    affected, clear = (set(result.get(name, [])) for name in ("entries_affected", "entries_clear"))
+    if affected & clear:
+        yield f"{sorted(affected & clear)[0]} is in entries_affected and in entries_clear"
+    if (affected | clear) - own:
+        yield f"{sorted((affected | clear) - own)[0]} is no entry of this part"
+    left = sorted(own - affected - clear, key=lambda name: int(name[1:]))
+    if left:
+        more = f" and {len(left) - 20} more" if len(left) > 20 else ""
+        yield ("look at every entry of the part, not only at the first hit, and put each in "
+               f"entries_affected or entries_clear. Missing: {', '.join(left[:20])}{more}")
+
+
+def affected_problems(result, threats):
+    """Yield why the affected entries of a result do not fit its threats."""
+    affected = set(result.get("entries_affected", []))
+    if result["result"] == "mitigated":
+        if affected:
+            yield "a mitigated result has entries_affected. Make it a threat for these entries"
+        return
+    named = {name for key in result.get("threat_keys", []) if key in threats
+             for name in threats[key][1].get("entries", [])}
+    if affected - named:
+        yield f"{sorted(affected - named)[0]} is affected, but no threat of it names it in entries"
+    if not affected:
+        yield "a threat result needs at least one entry in entries_affected"
 
 
 def check_findings(data, number, parts, attacks, known, sources, report):
@@ -536,8 +579,12 @@ def check_findings(data, number, parts, attacks, known, sources, report):
     for where, problem in model.unsafe_texts(data):
         report(where, "CK12", problem)
     used, with_code, weak = set(), set(), collections.defaultdict(list)
-    verdicts = iter(check_all([item for result in data["results"]
-                               for item in result.get("evidence", [])], sources))
+    verdicts = iter(check_all([item for record in data["results"] + data["threats"]
+                               for item in record.get("evidence", [])], sources))
+    whole = {attack["id"] for attack in attacks if attack.get("per_entry") and len(parts) == 1}
+    entries = {name for name, part_id in known.get("entries", {}).items() if part_id in parts}
+    affected = collections.defaultdict(set)  # by key: the entries of its results
+    cited_keys, other = set(), set()  # keys with evidence, and those of other attacks
     for index, result in enumerate(data["results"]):
         name = result["attack_id"]
         where = f"results[{index}] ({shown(name, 20)})"
@@ -549,8 +596,20 @@ def check_findings(data, number, parts, attacks, known, sources, report):
             done[name] += 1
         own = list(itertools.islice(verdicts, len(result.get("evidence", []))))
         cited, reasons = check_result(result, own, sources, functools.partial(report, where))
-        for key in result.get("threat_keys", []):
+        if name in whole and entries and result["result"] in ("threat", "mitigated"):
+            for problem in entry_problems(result, entries):
+                report(where, "CK16", problem)
+            for problem in affected_problems(result, threats):
+                report(where, "CK16", problem)
+        keys = result.get("threat_keys", [])
+        for key in keys:
+            cited_keys.update([key] if result.get("evidence") else [])
+            other.update([key] if name not in whole else [])
             used.add(key)
+            affected[key].update(result.get("entries_affected", []))
+            if len(keys) > 1 and not threats.get(key, (0, {"evidence": True}))[1].get("evidence"):
+                report(where, "CK8", f"several threats share this evidence. Give {shown(key, 60)} "
+                                     "evidence of its own, in the threat")
             with_code.update([key] if cited else [])
             weak[key] += [f"{shown(name, 20)} {reason}" for reason in reasons]
             if result["result"] == "threat" and name in ids:
@@ -571,7 +630,36 @@ def check_findings(data, number, parts, attacks, known, sources, report):
         elif key in users and set(threat["attack_ids"]) != users[key]:
             report(where, "CK2", "attack_ids must name exactly the attacks whose threat results "
                                  f"have this key: {', '.join(sorted(users[key]))}")
-        if threat["status"] == "confirmed" and key not in with_code:
+        own = list(itertools.islice(verdicts, len(threat.get("evidence", []))))
+        for at, (problem, _) in enumerate(own):
+            if problem:
+                report(where, problem[0], f"evidence[{at}]: {problem[1]}")
+            else:
+                count_uncompared(threat["evidence"][at], sources,
+                                 functools.partial(report, where, None, f"evidence[{at}]"))
+        if own:  # only the evidence of the threat itself counts for it
+            with_code.discard(key)
+            with_code.update([key] if any(not problem and not reason for problem, reason in own)
+                             else [])
+            weak[key] = [f"evidence[{at}]: {reason}"
+                         for at, (_, reason) in enumerate(own) if reason]
+        if "entries" in known and not set(threat.get("entries", [])) <= set(known["entries"]):
+            report(where, "CK8", "entries names what entries.json does not have")
+        elif entries and key in affected and key not in other:
+            extra = sorted(entries.intersection(threat.get("entries", [])) - affected[key])
+            if extra:
+                report(where, "CK16", f"entries names {extra[0]}, but its results do not have it "
+                                      "in entries_affected")
+        if sources.design:
+            if threat["status"] == "confirmed":
+                report(where, "CK6", "without code, a threat is design-level or needs confirmation")
+            if threat["status"] == "design-level" and not own and key not in cited_keys:
+                report(where, "CK19", "cite the part of the design that shows it, or make it needs "
+                                      "confirmation")
+            if is_blank(threat.get("requirement", "")):
+                report(where, "CK19", "without code, write in requirement what the design must "
+                                      "demand to prevent this threat")
+        elif threat["status"] == "confirmed" and key not in with_code:
             report(where, "CK6", explain("a confirmed threat must have a result that cites code "
                                          "or config, not only comments, and passes CK4 and CK5",
                                          weak[key]))
@@ -599,6 +687,8 @@ def check_findings(data, number, parts, attacks, known, sources, report):
         if harmful and not threat.get("needs_safety_review"):
             report(where, "CK14", "needs_safety_review must be true: an attack of this threat can "
                                   "harm people, or is on the vehicle safety list")
+        if threat.get("hardening") and not threat["base_vector"]:
+            continue  # no direct case to score
         problem = vector_problem(threat["base_vector"])
         if problem:
             report(where, "CK11", f"base_vector: {problem}")
@@ -653,7 +743,11 @@ def known_of(run):
     known = {"harmful": harmful_attacks((item for _, same in run.groups for item in same),
                                         run.target)}
     if run.model:
-        known.update(model.known_ids(run.model, run.target),
+        ids = model.known_ids(run.model, run.target)
+        if run.entries:
+            known["entries"] = {entry["id"]: ids["components"].get(entry["component"])
+                                for entry in run.entries["entries"]}
+        known.update(ids,
                      gaps={gap[:3] for gap in model.gaps(run.model, run.target)},
                      threats_of=functools.lru_cache(maxsize=None)(
                          functools.partial(threats_of, run)))
@@ -666,9 +760,11 @@ def check_groups(run, numbers, keep):
     Return (problem count, first ones, groups not done). keep(number, parts, attacks, data) gets
     each group while nothing is wrong, and data is None if it is not done.
     """
+    import entries  # not above, because these import this module
+    import review
     results, groups, sources = run.results, run.groups, run.sources
     contents = checklist.build_contents(groups, run.start)
-    problems, count, waiting, unread, linked = [], 0, [], 0, set()
+    problems, count, waiting, unread, linked, covered = [], 0, [], 0, set(), set()
     known = known_of(run)
 
     def report(file, record, rule, detail):
@@ -684,7 +780,8 @@ def check_groups(run, numbers, keep):
         report("target.json", where, "CK12", problem)
     for problem in run.problems:
         report(*problem)
-    for problem in model.model_problems(run.model, run.target) if run.model else []:
+    for problem in [*model.model_problems(run.model, run.target),
+                    *model.artifact_problems(run)] if run.model else []:
         report(model.MODEL, *problem)
     # Without answers.json, the questions that must be answered are still open. A file that cannot
     # be used is reported above, and may well have the answers.
@@ -693,6 +790,10 @@ def check_groups(run, numbers, keep):
         for problem in model.answer_problems(answers, run.questions):
             report(model.ANSWERS, *problem)
     check_outside_findings(run, report)
+    for problem in entries.problems(run) if run.entries and run.model else []:
+        report(entries.ENTRIES, *problem)
+    for problem in review.problems(run):
+        report(*problem)
 
     move = f"{checklist.GROUPS}, findings, and results"
     with checklist.opened(results, checklist.GROUPS) as folder, checklist.opened(
@@ -712,8 +813,12 @@ def check_groups(run, numbers, keep):
                 data = check_file(findings, name, number, groups[number - 1], known, run,
                                   functools.partial(report, f"{FINDINGS}/{name}"))
             unread += data is None
+            dropped = {key for key, item in review.reviewed(run, number, data).items()
+                       if item["verdict"] == "drop"} if data else ()
             for threat in data["threats"] if data else []:
-                linked.update(map(model.gap_key, threat["gaps"]))
+                if threat["key"] not in dropped:  # else the model has to be corrected
+                    linked.update(map(model.gap_key, threat["gaps"]))
+                    covered.update(threat.get("entries", []))
             if not count:
                 keep(number, *groups[number - 1], data)
         extra = checklist.stray(names, contents, "Nothing was written")
@@ -726,6 +831,11 @@ def check_groups(run, numbers, keep):
         if run.model and len(numbers) == len(groups) and not unread:
             for problem in model.unlinked_gaps(run.model, run.target, linked):
                 report(model.MODEL, *problem)
+            for name, field, value in entries.weaknesses(run):
+                if name not in covered:
+                    report(entries.ENTRIES, name, "CK16", (
+                        f"{field} is {value}, but no threat names this entry in entries. Write the "
+                        "threat, or correct the entry"))
     return count, problems, waiting
 
 
@@ -752,13 +862,17 @@ def opened_run(options):
         scoring = [item for item in load_shared("questions")[0]["questions"]
                    if item["id"] in bank["scoring_questions"]]
         given = {item["question"] for item in (answers or {}).get("answers", [])}
+        extra = {}
+        for name in ("entries", "audit", "review", "usage"):
+            extra[name], _, found = model.load(results, f"{name}.json", [])
+            more = more + found
         yield types.SimpleNamespace(
             results=results, target=target, target_hash=target_hash, start=start, files=files,
             groups=checklist.build_groups(target), sources=Sources(files, roots), model=data,
             model_hash=model_hash, answers=answers, answers_hash=answers_hash,
             problems=problems + more, scoring=scoring,  # kept for later, but they can be answered
             questions=bank["questions"] + [item for item in scoring if item["id"] in given],
-            question_bank=bank["question_bank"], digest=hashlib.sha256())
+            question_bank=bank["question_bank"], digest=hashlib.sha256(), doubts={}, **extra)
 
 
 def run(options):
@@ -779,13 +893,14 @@ def run(options):
         more = f" and {len(waiting) - MAX_SHOWN} more" if len(waiting) > MAX_SHOWN else ""
         lines.append(f"Not done yet, with no {FINDINGS}/NN.json: {len(waiting)} of {len(numbers)} "
                      f"group(s): {listed}{more}")
-        done = {groups[number - 1][1][0]["domain"] for number in set(numbers) - set(waiting)}
-        lost = sorted({groups[number - 1][1][0]["domain"] for number in waiting} - done)
+        done, lost = ({attack["domain"] for number in some for attack in groups[number - 1][1]}
+                      for some in (set(numbers) - set(waiting), waiting))
+        lost = sorted(lost - done)
         if options.all and lost:
             lines.append(f"CK13: no result yet for the domain(s) {', '.join(lost)}")
     if lines:
         raise Stop("\n  ".join(["the check did not pass.", *lines, *changed]))
-    which = "CK1 to CK14" if options.all else "CK1 to CK9, CK11, CK12, and CK14"
+    which = "CK1 to CK19" if options.all else "CK1 to CK9, CK11, CK12, CK14, CK15, and CK17 to CK19"
     passed = (f"Passed: {which}, for {len(numbers)} group(s). CK6 knows comments and prose only "
               "by simple rules, so a comment that it does not see, such as some docstrings, can "
               "pass as code. Nothing was written.")

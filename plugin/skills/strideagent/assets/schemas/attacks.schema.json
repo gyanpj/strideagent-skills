@@ -36,6 +36,8 @@
         "how_verified": {"enum": ["Code or config", "Design documents", "Ask the team", "Runtime or process"]},
         "review": {"enum": ["To review", "Reviewed", "Keep", "Change", "Remove"]},
         "standards": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "per_entry": {"type": "boolean", "const": true, "description": "Its result names every entry of entries.json that was checked"},
+        "between_parts": {"type": "boolean", "const": true, "description": "Also checked on the flows between two parts"},
         "attack_techniques": {"type": "array", "uniqueItems": true, "items": {
           "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"}},
         "severity": {"type": "object", "additionalProperties": false, "required": ["vector", "reason", "review", "unsure"],

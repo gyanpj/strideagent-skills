@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DvXa1uycRnmuQkqm1QlsD9S6RYyVHW0i3c26Mrx7ZO0='; style-src 'sha256-pbjwSW3VCOMm9728XQbWQYX/hYtZclQGsiHr/rWeUrU='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DOEU7JlmVyX/Y7lFbIAOqtX1ovyy1GiG1AYlC5aukNk='; style-src 'sha256-pbjwSW3VCOMm9728XQbWQYX/hYtZclQGsiHr/rWeUrU='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StrideAgent threat model</title>
@@ -229,8 +229,9 @@ function heading(data, sorted) {
     found.push(el("p", "High-level only, because this target cannot be broken down: " + why.text + " (" + why.basis + ")", {class: "notice"}));
   }
   const levels = shownLevels(data.counts).filter(level => data.counts[level]).map(level => data.counts[level] + " " + level);
-  const glance = [counted(sorted.length, "threat") + " found. A threat is a way the system could be attacked."
+  const glance = [counted(data.counts.threats ?? sorted.length, "threat") + " found. A threat is a way the system could be attacked."
     + (levels.length ? " By severity: " + levels.join(", ") + "." : "")];
+  if (data.counts.to_confirm || data.counts.hardening_gaps) glance.push("Not counted as threats: " + (data.counts.to_confirm || 0) + " to confirm, " + (data.counts.hardening_gaps || 0) + " hardening gaps.");
   if (sorted.length) glance.push("Start with " + sorted[0].id + ": " + sorted[0].title);
   if (harm.length) glance.push("People may be harmed: check " + harm.join(", ") + " with special care.");
   if (data.counts.repeats) glance.push(counted(data.counts.repeats, "repeat") + " of these threats are listed inside them.");
@@ -243,6 +244,7 @@ function summary(data) {
   const scope = data.scope, counts = data.counts;
   const harm = mayHarm(data);
   put("summary",
+    el("p", "The second look covers Critical and High threats. Medium and Low were not rechecked."),
     table("Threats by level", ["Level", "Threats"], shownLevels(counts).map(level => [level, counts[level]])),
     facts("Other counts", [["Threats with a temporary level", counts.temporary_levels],
       ["Informational items", counts.informational_items],
@@ -297,8 +299,10 @@ function threats(data, sorted) {
     const rows = [["Title", threat.title], ["Description", threat.description], ["Impact", threat.impact],
       ["Mitigation/Resolution", threat.mitigation], ["Threat Type", threat.stride]].map(
       ([name, value]) => el("tr", [el("th", name, {scope: "row"}), el("td", value, {colspan: "2"})]));
-    const box = [el("h3", threat.id + ": " + threat.level + (threat.temporary_level ? " (temporary)" : "")),
+    const box = [el("h3", threat.id + ": " + (threat.kind && threat.kind !== "threat" ? threat.kind + ", " : "") + threat.level + (threat.temporary_level ? " (temporary)" : "")),
       wide("Threat " + threat.id, el("table", el("tbody", [head, ...rows]), {"aria-label": "Threat " + threat.id}))];
+    if (threat.components) box.push(el("p", "Components: " + threat.components.join(", ") + ". Parts: " + threat.parts.join(", ")));
+    if (threat.review_note) box.push(el("p", threat.review_note));
     // Also what only a merged finding asks of others.
     const actions = [threat, ...threat.also_found].map(view => view.other_party_action).filter(Boolean);
     for (const action of new Set(actions)) box.push(el("p", "A customer or third party must also: " + action));
@@ -355,9 +359,9 @@ function evidenceRows(view, attack) {
 function details(data, sorted) {
   const attack = names(data.attacks), kind = names(data.scope.data_types);
   for (const threat of sorted) {
-    const location = [threat.component + " (part " + threat.part + ")",
+    const location = [(threat.components || [threat.component]).join(", ") + " (parts " + (threat.parts || [threat.part]).join(", ") + ")",
       "Flows: " + (threat.flows.join(", ") || "none"), "Trust boundaries: " + (threat.boundaries.join(", ") || "none")];
-    const rows = [["CVSS v4.0", [threat.score + " (" + threat.rating + "), " + threat.metric_groups, threat.vector,
+    const rows = [["CVSS v4.0", threat.kind === "hardening gap" ? "Unrated" : [threat.score + " (" + threat.rating + "), " + threat.metric_groups, threat.vector,
       threat.cr_assumed ? "The confidentiality requirement is assumed to be High" : ""]],
       ["Location", location], ["Data types", threat.data_types.map(kind).join(", ") || "none listed"],
       ["Gaps", list(data.gaps.filter(one => one.threats.includes(threat.id)).map(one => where(one) + ": " + GAPS[one.problem]))],

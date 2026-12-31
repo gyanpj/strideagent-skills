@@ -268,10 +268,15 @@ class OtherDataTest(unittest.TestCase):
         self.assertEqual([("vehicle-os", "draft")],
                          [(item["id"], item["status"]) for item in empty])
 
-    def test_prices_are_not_invented(self):
+    def test_each_price_has_a_source_and_fits_the_others(self):
         prices = read("rules/prices.json")
         self.assertEqual(1, prices["format_version"])
-        self.assertEqual([], prices["models"])
+        self.assertIn("the page Pricing of the Claude API", prices["note"])
+        for item in prices["models"]:  # the rules of that page
+            base = item["input_price"]
+            self.assertEqual((base * 1.25, base * 2, base * 5), (
+                item["cache_write_5m_price"], item["cache_write_1h_price"], item["output_price"]))
+            self.assertLessEqual(item["cache_read_price"], base * 0.1)
         self.assertRegex(prices["date"], r"^\d{4}-\d\d-\d\d$")
 
     def test_skip_rules(self):

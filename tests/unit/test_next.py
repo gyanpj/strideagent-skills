@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from tests.support import FAKE_AWS_KEY, flow, make_target, part, run_sa
 from tests.unit.test_check import cite
-from tests.unit.test_model_checks import ModelCase
+from tests.unit.test_report import ReportCase
 
 import checklist  # isort: skip
 import nextgroup  # isort: skip
@@ -13,7 +13,7 @@ import questions  # isort: skip
 import safefiles  # isort: skip
 
 
-class NextCase(ModelCase):
+class NextCase(ReportCase):
     def next(self):
         """Run next, and assert that it wrote nothing."""
         before = self.all_files()
@@ -92,6 +92,8 @@ class NextGroupTest(NextCase):
 
     def test_all_done_says_to_run_report(self):
         self.complete()
+        self.assertIn("First run review --answers until no answer is left: 1", self.next())
+        self.look_again()
         self.assertIn("Run the report command", self.next())
 
     def test_all_done_but_a_gap_of_the_model_is_in_no_threat(self):

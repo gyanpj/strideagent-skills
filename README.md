@@ -2,7 +2,8 @@
 
 StrideAgent is a skill for AI coding tools. It guides the AI through a **STRIDE threat model** of your
 service: it reads your code and design documents, checks them against a fixed catalog of 281 attacks, and
-writes a report with the threats, how severe they are, and where the evidence is.
+writes reports with the threats, how severe they are, and how to fix them. It also works before there is code: from
+requirements and a design alone, it turns each threat into a new requirement.
 
 > **Early version, for testing.** The attack catalog and the severity ratings are drafts that no security
 > expert has finished reviewing. The AI can miss threats and can be wrong. A security expert must check every
@@ -12,9 +13,11 @@ writes a report with the threats, how severe they are, and where the evidence is
 
 | File | Content |
 | --- | --- |
-| `report.html` | The full report, for your browser: threats with evidence and fixes, data flow and trust boundary diagrams, open questions, and assumptions |
-| `threats.csv` | The list of threats, for a spreadsheet |
+| `Executive_Summary_Threat_Model_Report_<name>_<version>_<date>` | At most 3 pages: the product, what was reviewed, and the threats with severity and fix. HTML and PDF |
+| `Detailed_Threat_Model_Report_<name>_<version>_<date>` | Scope, coverage, architecture and data flow diagrams, security at a glance, every threat, what to confirm, and how risk was rated. HTML and PDF |
+| `threats.csv` | The same threats, for a spreadsheet |
 | `results.json` | The same data, for other programs. It also keeps the threat IDs for the next run |
+| `additional-details.html` | Only if you ask for it: evidence, all flows, answers, and every other result |
 
 A script checks what the AI writes. For example, it refuses a quote that is not in the cited file, and an
 attack that the AI skipped without saying so.
@@ -24,6 +27,8 @@ attack that the AI skipped without saying so.
 - **An AI coding tool that supports skills.** StrideAgent has been tried in Claude Code only. It should also
   load in other tools that read `SKILL.md` files, but that has not been tested.
 - **Python 3.9 or later.** Check with `python3 --version`. There is nothing else to install.
+- **Google Chrome, Microsoft Edge, or Chromium** for the PDF files. Without one you get the HTML files, which any
+  browser can print to PDF.
 - **macOS or Linux.** It was developed on macOS. Linux and Windows have not been tested yet.
 - **The code of your service**, and if possible its design documents. It reads text files, Word, PowerPoint,
   Excel, PDF, and images.
@@ -90,13 +95,14 @@ be outside your code and documents.
 | Stop | What you do |
 | --- | --- |
 | Scope | Confirm or correct what it understood: the parts of the system, the data, and the users |
-| Questions | Answer up to 10 questions that the files do not answer. "I don't know" is fine: it then assumes the worse case and says so |
+| Questions | Answer up to 10 questions that the files do not answer. "I don't know" is fine: it then assumes the worse case and says so. Every answer is accepted, and later compared with the code |
 | Diagrams | Open the draft page `model.html`, and approve or correct both diagrams |
 
 **4. Let it work.** It goes through all attacks that fit your system, in small groups. A small service has well
 over 100 attacks to check, so this takes a while and can use a lot of your AI plan's allowance.
 
-**5. Open `report.html`.** The AI tells you where it is and what to look at first.
+**5. Open the executive report.** The AI tells you where it is and what to look at first. Before that, it takes a
+second look at each threat and tries to disprove it, to keep false alarms out.
 
 **You can stop at any time.** To go on, open a new session and say: "Go on with the StrideAgent threat model in
 `~/strideagent-results/orders/`", and name the code and document folders again.
@@ -113,12 +119,13 @@ threat model of it, keep that out of the folders, and compare afterwards.
 | Complete | Every attack on the list has a result. It does not mean that every threat was found |
 | Partial | Some attacks could not be checked, or the work is not finished |
 | Preliminary | Something was missing, such as part of the code or your approval of the diagrams |
+| Design-based | There was no code. The threats come from the requirements and the design |
 
-A report can be both Partial and Preliminary, and gives the reasons. That is normal when code or deployment files
+A report can have several labels, and gives the reasons. That is normal when code or deployment files
 are missing.
 
 - **Confirmed** means that the code or configuration shows the weakness. **Needs confirmation** means that the AI
-  could not prove it, so somebody has to look.
+  could not prove it, so somebody has to look. These stand under "Items to confirm" and are not counted as threats.
 - Severity uses CVSS v4.0. Some ratings are marked as temporary: do not rely on those levels yet.
 - When one weakness opens several attacks, the report shows it once and lists the others inside it.
 
@@ -138,7 +145,7 @@ are missing.
 - Headers, footnotes, comments, and speaker notes in Office files are not read. Pictures in them are marked, and
   the AI asks you what they show.
 - It stops above 20,000 files or 100 MB of text. Then name only the folders that matter.
-- With many connections, the diagrams get very tall.
+- The two diagrams show at most 15 boxes, so a large system is drawn in groups. All parts are in the tables.
 - For vehicle software, there are no questions and no safety records. The result is not a vehicle threat analysis.
 
 ## If something goes wrong

@@ -1,6 +1,10 @@
 {
   "format_version": 1,
-  "date": "2026-12-28",
-  "note": "No prices are included yet. Until a model is listed here with a price checked on the date above, use the price set by the user or a token limit.",
-  "models": []
+  "date": "2026-12-30",
+  "note": "Public list prices of the Claude API, checked on the date above on the page Pricing of the Claude API documentation. For any other model only the tokens are shown.",
+  "models": [
+    {"provider": "Anthropic", "model": "claude-fable-5-2", "input_price": 8, "cache_write_5m_price": 10, "cache_write_1h_price": 16, "cache_read_price": 0.2, "output_price": 40},
+    {"provider": "Anthropic", "model": "claude-opus-5-6", "input_price": 4, "cache_write_5m_price": 5, "cache_write_1h_price": 8, "cache_read_price": 0.2, "output_price": 20},
+    {"provider": "Anthropic", "model": "claude-sonnet-5-6", "input_price": 2, "cache_write_5m_price": 2.5, "cache_write_1h_price": 4, "cache_read_price": 0.1, "output_price": 10}
+  ]
 }

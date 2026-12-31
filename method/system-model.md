@@ -32,4 +32,6 @@
   turns TLS on as evidence; the flow from it to the service is what you see there, often `clear` or `unknown`.
   Record an API's login and access checks on the flow that reaches the API.
 - A flow's `found_in` is `code`, `documents`, or `both`. A boundary joins exactly two zones.
+- `artifacts`: what you reviewed, for the reports. One line for each document, with its name and one sentence about
+  what it describes. For code, only the project or each service with its folder, never single files.
 - `missing_artifacts`: what you needed and did not get, such as a design, deployment files, or unread documents.

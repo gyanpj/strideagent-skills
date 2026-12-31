@@ -127,9 +127,9 @@ a path, a quote, and a start and end line, or for a document a section, which ca
 with only spaces or invisible characters counts as empty, and is refused. The AI tool writes it. The command refuses to run until `confirmed_by_user` is true. It cannot tell who set it.
 
 It writes `groups/01.json`, `02.json`, and so on, and nothing else. Each group has at most 8 attacks from
-one security domain, for one part of the target. In levels 3 and 4, more groups follow for each connected
-pair of parts, limited to authentication, authorization, tenant isolation, and transport. A pair usually
-needs several groups, because no attack that fits is left out.
+one security domain, for one part of the target. In levels 3 and 4, one short group follows for each connected
+pair of parts. It has only the few attacks that are marked `between_parts` in the catalog, on login, rights, and
+transport between two parts. All others were asked for each part, and only gave repeats for a pair.
 
 A level 4 target must be broken down into parts of 1 to 5 services. If that is not possible, give the
 reason in `cannot_break_down`, with its own `confirmed_by_user`, and describe the target as one part with
@@ -158,8 +158,7 @@ model made from them must be labeled high-level.
 - If `groups` holds a file that the checklist does not have, such as a note or a copy, and the groups that
   are there are right, both this command and `questions` name it. Removing or moving it is enough.
 - There is no limit on the number of groups. The largest possible target, with 100 parts that are all
-  connected and use every archetype, gets about 59,000 groups. That took 2 minutes and 300 MB of disk
-  space on a laptop. A `target.json` over 5 MB is refused.
+  connected and use every archetype, gets about 9,500 groups. A `target.json` over 5 MB is refused.
 
 ## Listing the questions for a target
 
@@ -252,6 +251,38 @@ group has no findings file yet, and 2 for wrong use. It shows the first 20 probl
 - **References:** Each threat key of a result belongs to a threat, and each threat is used. The base vector
   is a valid CVSS v4.0 vector with only the base metrics.
 
+### Every way in, and the second look (CK15 to CK19)
+
+```
+python3 plugin/skills/strideagent/scripts/sa.py entries --code DIR --docs DIR --out DIR
+python3 plugin/skills/strideagent/scripts/sa.py review --answers --code DIR --docs DIR --out DIR
+python3 plugin/skills/strideagent/scripts/sa.py review --threats --code DIR --docs DIR --out DIR
+```
+
+These commands write nothing.
+
+- **`entries.json` (CK15)** lists each route, tool, job, consumer, and admin page, with its login, owner check, and
+  input check. `entries` searches the code for the marks of common frameworks and names each place that the list lacks.
+  It does not know every framework, so an empty answer is no proof. Comments and files that look like tests do not
+  count. `next` shows no attack until each place is in the list, or in `not_entries` with a reason.
+- **Coverage (CK16):** For an attack that is marked `per_entry` in the catalog, a result `threat` or `mitigated` names
+  every entry of the part in `entries_affected` or `entries_clear`. An entry without a needed login, owner check, or
+  input check must be in the `entries` of a threat. An affected entry must also be in the `entries` of a threat of that
+  result, and a mitigated result has none.
+- **`audit.json` (CK17)** says for each answer how far the code and documents support it. `review --answers` names 15
+  at a time.
+- **`review.json` (CK18)** records the second look for merged Critical and High threats. `review
+  --threats` names 10 at a time, the most severe first, and which others the same fix may close. To drop a threat
+  needs evidence from code or config. A dropped threat is kept in `results.json` under `dropped`.
+- Each record has a `code` that stands for the content that was looked at, with the files that it cites. If one of them
+  changes, it needs a new look. An answer without evidence, and a dropped threat, need one after any change of the scan.
+  To drop a threat has a code of its own.
+- One look can cover a threat and its repeats: `covers` lists the repeats, each with its code. A dropped threat covers
+  none, and a repeat that still stands becomes a threat of its own.
+- **Design only (CK19):** If no file is code or config, a control that the design states can mitigate, no threat can be
+  `confirmed`, and each threat needs a `requirement`.
+- If one result has several threats, each needs its own `evidence`.
+
 ### The system model and CK8 to CK14
 
 `check` and `report` also read `model.json`, which the AI tool writes as `schemas/model.schema.json`
@@ -264,7 +295,9 @@ describes. Without it, the check does not pass.
   `key_location`, or `siem`. It must be a gap of the model. A flow gap needs that flow in the threat's `flows`.
   A component gap is about its `component`, or about one for which it lists a kind of gap that it lists for several.
 - **Repeats (CK8):** `same_weakness_as`, with a `group` and a `key`, names the main threat that a threat repeats.
-  It must be there, be of the same part, and be no repeat itself.
+  It must exist and be a main finding. Across parts too, require the same cause and the same fix.
+  Would one change by one team close both? Different fixes on one API stay separate.
+  `parts` and `components` list all places. The main part and key keep the ID stable.
 - **Stores, encryption, and public keys:** Each component of the kind `store` has an entry in `stores`,
   which names its `data_types` or sets `holds_no_data`. Each store with data of a kind other than `public`
   has an entry in `encryption_at_rest`, and each `tls` or `mtls` flow is in an entry of `public_key_use`.
@@ -276,7 +309,8 @@ describes. Without it, the check does not pass.
   `none` or `unknown`, or `key_location` `elsewhere` or `unknown`, or `none` although it is encrypted; and
   a component other than a `user` or `external` one whose `siem` is `no` or `unknown`. The words in
   `authentication` and `authorization` decide nothing. Each gap is in the `gaps` list of at least one
-  threat, and one threat can list many, such as the missing SIEM of many components. CK10 is judged only
+  threat, and one threat can list many, such as the missing SIEM of many components. What is only `unknown` needs no
+  threat: the report lists it as an item to confirm. CK10 is judged only
   by `--all` and `report`, when the findings of all groups can be read.
 - **Text (CK12):** No text in the findings, `model.json`, or `target.json` has a web link, a control or
   invisible character, or a detected secret. This includes line breaks, except in quotes. A quote with
@@ -289,14 +323,14 @@ describes. Without it, the check does not pass.
 
 `answers.json` holds the answers to the questions, as `schemas/answers.schema.json`
 describes. An answer needs a `basis`, and a question whose `ask_when` is not met can be `dropped` with the
-reason. It is checked by CK1, CK3, CK8, and CK12.
+reason. It is checked by CK1, CK3, CK8, and CK12. Every real answer is accepted, also one without evidence or with a
+link: the audit judges it. A quote of an answer that is not in its file is no failure either, and `review --answers`
+says so.
 
-Evidence in `model.json` and `answers.json` is checked like that of findings (CK4 and CK5). `model.json`
+Evidence in `model.json` and `entries.json` is checked like that of findings (CK4 and CK5). `model.json`
 must name the `ai_model`. A question that must be answered, such as CORE-01, stops `check` and `report`
-until `answers.json` has a real answer: an assumed one, or words such as `unknown`, do not count. For
-every question, an answer such as `unknown` or `nobody knows` leaves it open, and the worse case is assumed. So
-does dropping a question that is always asked, a blank answer, an inferred answer that the question bank
-does not allow, or a documented or inferred answer without evidence.
+until `answers.json` has a real answer: words such as `unknown` do not count. For
+every question, an answer such as `unknown` or `nobody knows` leaves it open, and the worse case is assumed.
 
 ## Going on with the next group
 
@@ -324,23 +358,41 @@ that is unchanged, and `report` removes it then.
 python3 plugin/skills/strideagent/scripts/sa.py report --code DIR --docs DIR --out DIR
 ```
 
-`report` writes `results.json`, `report.html`, and `threats.csv`. It runs all checks first, and writes
-nothing if one fails. It also writes nothing if a `report.html` or `threats.csv` is there that this program
-did not write, or that was changed. Groups without findings are no failure:
-their attacks count as not assessed. `results.json` is the only data in the page, and
-`schemas/results.schema.json` describes it. `report/template.html` draws the page, with a data flow and a
+`report` writes `results.json`, `threats.csv`, and the executive and the detailed report, each as HTML and PDF. With
+`--details` it also writes `additional-details.html`, and with `--no-pdf` no PDF files. It runs all checks first, and
+writes nothing if one fails. It also writes nothing if one of these files is there that this program did not write, or
+that was changed. The two reports are pages without any script. Groups without findings are no failure:
+their attacks count as not assessed. `results.json` is the only data in all pages, and
+`schemas/results.schema.json` describes it. `report/template.html` draws `additional-details.html`, with a data flow and a
 trust boundary diagram above the same content as tables. Above 20 components, the page draws an overview of
 the parts, and then both diagrams for each part. Each row of `threats.csv` names the label of the report.
-The three files are put in place in this order: `results.json`, `threats.csv`, `report.html`.
+`results.json` is put in place first, because it remembers the threat IDs. It holds its own SHA-256. If somebody changed
+it, the changed file is kept as `results-changed-….json` before a new one is written.
 
-- **Labels:** `Partial` if an attack is not assessed or a group has no findings. `Preliminary` if there
-  is no code file (prose, PDF, Office, and image files are not code), no document file,
+- **PDF:** An installed Chrome, Edge, or Chromium prints the pages, with its network turned off and in a new temporary
+  folder. Without one, only the HTML files are written, and the command says so.
+- **Executive report:** It shows every Critical threat and as many others as fit on 3 pages. Without a PDF this is an
+  estimate. With very many Critical threats it can be longer.
+- **Diagrams:** Both are drawn by the script as SVG, with at most 15 boxes and 12 numbered arrows. In a larger system,
+  things of the same kind share a box.
+- **Labels:** `Partial` if an attack is not assessed, a group has no findings, the list of entries is missing or lacks a
+  place, or an answer or merged Critical or High threat had no second look. `Design-based` if there is no code file (prose, PDF, Office, and
+  image files are not code). `Preliminary` if there is no document file,
   `missing_artifacts` in `model.json`, diagrams that are not approved, or a file that is new, missing, or changed
   since the scan. Else `Complete`. `reasons` gives every reason.
-- **Domains:** all 16 have a result: finding, not assessed, mitigated, or not applicable.
+- **Domains:** all 16 have a result: finding, open items, not assessed, mitigated, or not applicable.
 - **Other content:** the scope, the system model, each gap with the IDs of its threats, informational
   items, the other results with their reasons, the questions with their answers, assumptions, the drafts,
   counts, and the hashes of the inputs.
+- **Kind:** `threat`, `to confirm` (the status is needs confirmation, or the second look says it is a question), or
+  `hardening gap`. Only threats are counted by level. State who, how they get in today and what they gain.
+  For a separate failure needed first, give its reason in `hardening` in findings. It stays in the detailed
+  report as an Informational gap without a CVSS rating. Medium and Low skip the second look.
+  Search for a stopping control before a verdict. Use `lower` with a corrected `base_vector` and reason
+  for reduced impact. Move to `hardening` if the direct case fails.
+- **Requirements:** A requirement stays with its threat ID, also if later findings do not repeat it. Without code, each
+  is `new`. With code, it is `not met` while its threat is confirmed, `met` when all attacks of the threat are
+  mitigated later, and else `not checked`.
 - **Score:** The confidentiality requirement (CR) follows the most sensitive kind of data in `data_types`.
   Without a known kind it is High, and `cr_assumed` says that this is assumed.
 - **Level:** If all attacks of a threat have a temporary level, the highest of these counts, and
@@ -349,14 +401,25 @@ The three files are put in place in this order: `results.json`, `threats.csv`, `
 - **Merging:** Threats with different keys are never merged, except a repeat into the main threat that it
   names, and findings of two groups with the same part of the component, first attack, component, and key. Their
   texts, status, confidence, vector, and evidence are those of the finding
-  with the highest score, and of those with the same score, the strongest status. The others are in
+  with the highest score among those that are proven and that the second look kept, or among all if none is. The others are in
   `also_found`. If one of them names no data types, CR stays High and assumed.
 - **IDs:** The target code and a number, such as `ORD-1`. An earlier `results.json` in the folder is read
   first: a threat keeps its ID, also a retired one, if its part, first attack of its main finding, component, and key
   are as before. With another key it is the same threat only if exactly one new threat and one of the last run are left
-  with the other three. No number is used twice. The IDs of threats that are gone are
+  with the other three, and if at least half of the words of its title and fix are the same. No number is used twice. The IDs of threats that are gone are
   kept in `retired`, so that one that returns gets its old number. If that file cannot be used, it is
   kept and nothing is written. Deleting it starts the numbers again.
+
+## Tokens and cost
+
+```
+python3 plugin/skills/strideagent/scripts/sa.py usage --out DIR --log FILE [--log FILE]
+```
+
+`usage` counts the tokens in session logs of Claude Code, the `.jsonl` files below `~/.claude/projects`, and writes
+`usage.json`. The next `report` shows them in the detailed report. Name each log of the run, also those of helpers. It
+keeps the counts, the models, and the time, and no text. A log that also has other work counts all of it. The cost uses
+the dated public prices in `rules/prices.json`. For a model without a price there, only the tokens are shown.
 
 ## Scoring
 

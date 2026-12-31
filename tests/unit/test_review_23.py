@@ -4,7 +4,7 @@ import shutil
 import unittest
 from types import SimpleNamespace
 
-from tests.support import ROOT, component, flow, make_model
+from tests.support import ROOT, component, entry, flow, make_entries, make_model
 from tests.unit.test_check import cite, threat
 from tests.unit.test_report import ReportCase
 
@@ -47,6 +47,8 @@ class ChangedFilesTest(ReportCase):
         return nextgroup.run(options), self.check(None)
 
     def test_new_missing_and_changed_files_are_named_and_make_it_preliminary(self):
+        (self.out / "entries.json").write_text(json.dumps(make_entries(entry(
+            evidence=[cite("app.py", 1, 1, "import db")]))))
         self.complete()
         for text in self.texts():
             self.assertNotIn("Since the scan", text)
@@ -86,11 +88,14 @@ class CopyToNewFolderTest(ReportCase):
         (self.code / "admin.py").write_text("open = True\n")
         self.out.mkdir()
         self.rescan_new()
-        skipped = {"files.json", "report.html", "threats.csv", "model.html"}
+        skipped = {"files.json", "additional-details.html", "threats.csv", "model.html"}
         for path in old.iterdir():
             if path.name not in skipped:
                 copy = shutil.copytree if path.is_dir() else shutil.copy
                 copy(path, self.out / path.name)
+        # Another file can change what an answer without evidence, or a threat, relied on.
+        self.assertIn("First run review --answers", nextgroup.run(self.options()))
+        self.look_again()
         self.assertIn("Run the report command", nextgroup.run(self.options()))
         self.assertEqual(first, self.report()["threats"][0]["id"])
 
@@ -182,7 +187,8 @@ class InstructionsTest(unittest.TestCase):
 
         skill = read("plugin/skills/strideagent/SKILL.md")
         for name, wanted in (
-                ("R23-3", "copy everything except `files.json`, `report.html`, `threats.csv`"),
+                ("R23-3", "copy everything except `files.json`, `threats.csv`, and the `.html` "
+                          "and `.pdf`"),
                 ("R23-5", "set `confirmed_by_user` to `false`, show the user what changed"),
                 ("R23-7", "`SCORE-02`, whether another control limits how far a finding spreads"),
                 ("R23-12", "Never let a script decide a result")):
@@ -206,6 +212,7 @@ class NextTest(ReportCase):
         data = self.findings()
         data["results"][0].update(result="not assessed", reason="Nobody looked")
         self.write(data)
+        self.look_again()
         self.assertIn("1 attack(s) are not assessed, so the report will be Partial", self.next())
 
     def test_shows_the_threats_written_so_far_and_all_gaps(self):

@@ -48,10 +48,11 @@ def texts(value, where="", record=None, field=None):
         yield where, value, record, field
 
 
-def unsafe_texts(data):
+def unsafe_texts(data, links=False):
     """Yield (where, problem) for CK12: web links, control characters, and secrets.
 
     A quote copies a file, so it can have tabs, line breaks, and with lines a link. So can a path.
+    With links, any text can have one.
     """
     for where, value, record, field in texts(data):
         quoted = field == "quote"
@@ -60,7 +61,8 @@ def unsafe_texts(data):
             yield where, "the text has a control or invisible character, a line break, or a tab"
         if find_secrets(value, name):
             yield where, "the text looks like it holds a secret. Remove it"
-        if field != "path" and not (quoted and "section" not in record) and LINK.search(value):
+        if (not links and field != "path" and not (quoted and "section" not in record)
+                and LINK.search(value)):
             yield where, ("the text has a web link. Quote a part without the link" if quoted else
                           "the text has a web link. Write HTTP or HTTPS without ://")
 
@@ -95,36 +97,27 @@ def says(entry, words):
 
 
 def answer_problems(answers, questions):
-    """Yield (record, rule, detail) for CK3, CK8, and CK12. questions are those of the target."""
-    known, seen = {item["id"]: item for item in questions}, {}
+    """Yield (record, rule, detail) for CK3, CK8, and CK12. questions are those of the target.
+
+    What an answer says is never a problem here, nor how it is known: the audit judges that.
+    """
+    known, seen = {item["id"] for item in questions}, {}
     for index, entry in enumerate(answers["answers"]):
         name = entry["question"]  # its schema limits it to the form of an ID
         where = f"answers[{index}] ({name})"
-        question = known.get(name)
-        if not question or name in seen:
+        if name not in known or name in seen:
             yield where, "CK8", "this is no question for this target, or it is answered before"
         seen.setdefault(name, entry)
         if "answer" in entry and ("basis" not in entry or "dropped" in entry):
             yield where, "CK3", "an answer needs a basis, and cannot be dropped too"
         if any(is_blank(entry[field]) for field in ("answer", "dropped") if field in entry):
             yield where, "CK3", "an answer, or a reason to drop a question, cannot be blank"
-        if question and "dropped" in entry and question["ask_when"] == "Always":
-            yield where, "CK3", ("this question is always asked, so it cannot be dropped. Ask the "
-                                 "user, or leave the entry out, and it becomes an assumption")
-        if question and entry.get("basis") == "inferred" and question["can_be_inferred"] == "No":
-            yield where, "CK3", ("the answer to this question cannot be inferred. Ask the user, "
-                                 "or leave the entry out, and it becomes an assumption")
-        if ("answer" in entry and entry.get("basis") in ("documented", "inferred")
-                and not entry.get("evidence")):
-            yield where, "CK3", ("a documented or inferred answer needs evidence. Cite it, or use "
-                                 "the basis confirmed or assumed")
     for item in questions:
         entry = seen.get(item["id"], {})
-        if item.get("must_be_answered") and (
-                says(entry, NO_ANSWER) or entry.get("basis") == "assumed"):
-            yield item["id"], "CK3", (f"it must have a real answer in {ANSWERS}, not an assumed "
-                                      f"one. Ask the user this question: {item['question']}")
-    for where, problem in unsafe_texts(answers):
+        if item.get("must_be_answered") and says(entry, NO_ANSWER):
+            yield item["id"], "CK3", (f"it must have a real answer in {ANSWERS}. Ask the user this "
+                                      f"question: {item['question']}")
+    for where, problem in unsafe_texts(answers, links=True):
         yield where, "CK12", problem
 
 
@@ -207,10 +200,27 @@ def model_problems(model, target):
             yield f"boundaries[{index}]", "CK9", "it lists a flow that does not cross between " \
                 "its two zones"
     for where, value, *_ in texts(model):
-        if is_blank(value):
+        if is_blank(value) and not where.startswith("artifacts"):  # a whole folder has no path
             yield where, "CK1", "the text has no visible character"
     for where, problem in unsafe_texts(model):
         yield where, "CK12", problem
+
+
+def artifact_problems(run):
+    """Yield (record, rule, detail) for each artifact that names nothing of the scan."""
+    files = run.files["files"] + run.files["skipped"]
+    known = {(item["source"], item["path"].rstrip("/")) for item in files}
+    for source, path in list(known):  # and each folder above a file
+        while "/" in path:
+            path = path.rpartition("/")[0]
+            known.add((source, path))
+    known.update((item["id"], "") for item in run.files["sources"])
+    for index, item in enumerate(run.model.get("artifacts", [])):
+        if (item["source"], item["path"].rstrip("/")) not in known:
+            yield (f"artifacts[{index}]", "CK4", "files.json has no such file or folder. Write the "
+                   "path as there, or leave it empty for the whole folder")
+        if is_blank(item["name"]) or is_blank(item["summary"]):
+            yield f"artifacts[{index}]", "CK1", "name or summary has no visible character"
 
 
 def gaps(model, target):
@@ -249,11 +259,14 @@ def gap_key(entry):
 
 
 def unlinked_gaps(model, target, listed):
-    """Yield (record, rule, detail) for CK10. listed are the gap_key() of all that threats list."""
+    """Yield (record, rule, detail) for CK10. listed are the gap_key() of all that threats list.
+
+    What is only unknown is a question for the team, which the report lists, and no threat (FQ5).
+    """
     for field, value, kind, problem in gaps(model, target):
-        if (field, value, kind) not in listed:
+        if (field, value, kind) not in listed and not problem.endswith("unknown"):
             entry = json.dumps({field: value, "gap": kind})
             yield (f"{field} {value}", "CK10", f"{problem}. No threat lists the gap {kind} in "
                    f"gaps. Add {entry} to the gaps of the threat that is about it, or write that "
-                   "threat: it needs an attack with the result threat, and has the status needs "
-                   "confirmation if nothing shows more")
+                   "threat: it needs an attack with the result threat. If the model is wrong, "
+                   "correct it")

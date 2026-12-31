@@ -1,6 +1,6 @@
 ---
 name: strideagent
-description: STRIDE threat modeling of the user's own service or application from its code and design documents, with a fixed attack catalog, a checker script, and a report of threats, data flow and trust boundary diagrams, and open questions. Use when the user asks for a threat model, threat modeling, or a STRIDE analysis, also to go on with an unfinished one. Not for code review, bug fixing, penetration testing, vulnerability scanning, or a review of a single change. Early version, not reviewed by experts.
+description: STRIDE threat modeling of the user's own service or application from its code and design documents, or from requirements and design alone, with a fixed attack catalog, a checker script, and an executive and a detailed report with diagrams. Use when the user asks for a threat model, threat modeling, or a STRIDE analysis, also to go on with an unfinished one. Not for code review, bug fixing, penetration testing, vulnerability scanning, or a review of a single change. Early version, not reviewed by experts.
 ---
 
 # StrideAgent: STRIDE threat model
@@ -38,13 +38,13 @@ and stop. Do not install it, and do not make a threat model by hand. If the scri
 damaged or missing, say that the skill has to be installed again, and stop. Exit code 1 means that a check failed or
 the command stopped: read the message. 2 means wrong use. The examples below do not show every field: `assets/schemas/`
 has the exact format of each file (`target.schema.json`, `answers.schema.json`, `model.schema.json`,
-`findings.schema.json`).
+`entries.schema.json`, `findings.schema.json`, `audit.schema.json`, `review.schema.json`).
 
 **Going on in a new session.** Ask for the results folder and the code and docs folders, then continue at the first
 step whose file is missing: no `files.json` (step 1); no `target.json`, or not confirmed (2); no `questions.json` or
-`answers.json` (3); no `model.json` (4); else step 5, where `next` says what is left. `next` and `check --all` name
+`answers.json` (3); no `model.json` or `entries.json` (4); else step 5, where `next` says what is left. `next` and `check --all` name
 the files that are new, missing, or changed since the scan. Then scan into a new results folder, copy everything
-except `files.json`, `report.html`, `threats.csv`, and `model.html` there (`results.json` keeps the threat IDs), look
+except `files.json`, `threats.csv`, and the `.html` and `.pdf` files there (`results.json` keeps the threat IDs), look
 at what is new, and check again, because line numbers may have moved. Whenever `target.json` changes, in any step,
 set `confirmed_by_user` to `false`, show the user what changed, and set it to `true` only after they agree. `next`
 says what else to redo.
@@ -57,7 +57,8 @@ folders. **Stop and wait**, unless the user has already given all of these. Then
 
     SA scan --code CODE --docs DOCS --out OUT
 
-`--code` and `--docs` can be repeated; either can be left out if there is none. Give the same ones, in the same
+`--code` and `--docs` can be repeated; either can be left out if there is none. With no code yet, only requirements or
+a design, also read `references/design-only.md` now: the threats then become new requirements. Give the same ones, in the same
 order, to all later commands. Then read `OUT/files.json`: the files (`source` and `path`, which you cite exactly),
 secrets, and what was skipped. Do not go on if code that matters was skipped: tell the user.
 
@@ -83,6 +84,8 @@ A cut-down example for an invented order service (use your project's own files a
 
 ```json
 {"format_version": 1, "name": "Order service", "code": "ORD", "point_of_view": "provider", "level": 2,
+ "version": "2.4", "description": "Lets customers order goods and follow the delivery.",
+ "use_cases": ["Change the delivery address of an order", "Support looks up an order"],
  "level_reason": {"text": "One service", "basis": "inferred", "evidence": [
    {"source": "code1", "path": "deploy/services.yaml", "start": 10, "end": 11, "quote": "orders: listen: 8080"}]},
  "parts": [{"id": "orders", "name": "Orders", "archetypes": ["web-api"], "platforms": [], "services": ["orders"],
@@ -100,7 +103,7 @@ A cut-down example for an invented order service (use your project's own files a
 What only the user told you has the basis `confirmed` and `"evidence": []`. In `model.json`, leave `evidence` out
 of such a component or flow (a flow then has `found_in` `documents`); in `answers.json`, use the basis `confirmed`.
 
-Show the user a short summary: what the system does, the scope level, parts with archetypes and platforms, data
+Show the user a short summary: what the system does, its version and critical use cases, the scope level, parts with archetypes and platforms, data
 types with their kinds, users, and what you only assume. **Stop.** Correct it until the user confirms scope,
 archetypes, data, and users. Only then set `confirmed_by_user` to `true`. Never set it yourself.
 
@@ -121,7 +124,8 @@ Read `references/questions.md`, then all of `OUT/questions.json`. Write `OUT/ans
 
 `CORE-01` always needs the user's real answer: show your proposal and ask, unless they have already said it. Send ONE list of at most 10 open
 questions, most important first (by `rank`). **Stop and wait.** Tell the user that "I don't know" is fine for all
-but `CORE-01`: leave such a question out, and the assumption of the question bank applies.
+but `CORE-01`: leave such a question out, and the assumption of the question bank applies. Accept every answer as the
+user gives it. Step 5 compares it with the code later.
 
 ## Step 4: System model
 
@@ -129,6 +133,8 @@ Read `references/system-model.md`. Write `OUT/model.json` from the documents, th
 
 ```json
 {"format_version": 1, "ai_model": "the name of your AI model", "missing_artifacts": [],
+ "artifacts": [{"source": "docs1", "path": "design.md", "name": "Design", "summary": "Services and how they connect"},
+   {"source": "code1", "path": "", "name": "Order service", "summary": "Routes, agent, and worker"}],
  "zones": [{"id": "net", "name": "Internet", "type": "internet"},
    {"id": "app", "name": "Services", "type": "application"}, {"id": "db", "name": "Data", "type": "data"}],
  "components": [
@@ -171,7 +177,36 @@ write the page again until they approve. Only after their yes, set `diagrams_app
 the command printed. A change of the diagrams makes the code wrong: show the page again. Until then `next` says so, in
 every session, and the report is `Preliminary`.
 
+Then list every way in. Read `references/entries.md`, run the search, and write `OUT/entries.json`:
+
+    SA entries --code CODE --docs DOCS --out OUT
+
+```json
+{"format_version": 1, "entries": [
+  {"id": "E1", "name": "PUT /orders/{id}/address", "kind": "route", "component": "api", "login": "yes",
+   "owner_check": "none", "input_check": "yes", "accepts": ["id", "address"], "returns": ["status"],
+   "unusual_values": "An empty address is stored as it is",
+   "evidence": [{"source": "code1", "path": "app/api.py", "start": 17, "end": 18, "quote": "def change_address"}]}]}
+```
+
+Run `SA entries` again until it lists no place and no problem.
+
 ## Step 5: Attacks
+
+First add to `answers.json` what you know about the three scoring questions: `SCORE-01`, how harmful an unwanted
+change of the data or action would be; `SCORE-02`, whether another control limits how far a finding spreads;
+`CORE-11`, how many users and records a leak could affect. Then audit the answers, and do so again whenever you add or
+change one. Read `references/review.md`, then repeat until no answer is left: run the command, and add
+what it asks for to `OUT/audit.json`.
+
+    SA review --answers --code CODE --docs DOCS --out OUT
+
+```json
+{"format_version": 1, "answers": [{"question": "CORE-23", "code": "0123456789ab", "verdict": "supported",
+  "note": "The route updates by the number of the order only"}]}
+```
+
+Then the attacks:
 
     SA checklist --out OUT
     SA next --code CODE --docs DOCS --out OUT
@@ -187,15 +222,17 @@ the example (cut down: a real file has one result for every attack of its group)
 {"format_version": 1, "group": 7,
  "results": [
    {"attack_id": "AUTHZ-01", "part": "orders", "result": "threat", "threat_keys": ["address-no-owner-check"],
+    "entries_affected": ["E1"], "entries_clear": [],
     "evidence": [{"source": "code1", "path": "app/api.py", "start": 20, "end": 21,
       "quote": "UPDATE orders SET address = ? WHERE id = ?"}], "searched": ["app/", "deploy/services.yaml"]},
    {"attack_id": "AUTHZ-03", "part": "orders", "result": "mitigated", "reason": "The support route needs a role",
+    "entries_affected": [], "entries_clear": ["E1"],
     "evidence": [{"source": "code1", "path": "app/api.py", "start": 39, "end": 39,
       "quote": "require_role(claims, \"support\")"}]},
    {"attack_id": "AUTHZ-20", "part": "orders", "result": "not applicable",
     "reason": "No route or tool gives out a file or a link", "searched": ["app/", "agent/", "worker/"]}],
  "threats": [{"key": "address-no-owner-check", "component": "api", "attack_ids": ["AUTHZ-01"],
-   "gaps": [{"flow": 1, "gap": "authorization"}], "title": "Any customer can change the address of any order",
+   "entries": ["E1"], "gaps": [{"flow": 1, "gap": "authorization"}], "title": "Any customer can change the address of any order",
    "attacker": "Customer with a valid login", "stride": "Tampering", "status": "confirmed", "confidence": "high",
    "description": "The route that changes an address updates the order by its number without checking the owner.",
    "impact": "A customer can send the goods of others to an address they choose.",
@@ -211,24 +248,48 @@ evidence, to make a check pass. If the code does not show that a threat is `conf
 If a result still fails after a second try and is no threat, make it `not assessed` and say why. You may stop at any
 group, and a later session goes on with `next`. A report made before the end is `Partial`.
 
+**Merge before the second look.** Same cause and fix across parts? Would one change by one team close both?
+Use `same_weakness_as` for those repeats. Keep different fixes on one API separate. A threat needs a specific attacker,
+a way in today and a gain. If another failure must happen first, write the reason in `hardening` on that finding.
+
+**Recheck only merged Critical and High threats**, as `references/review.md` says. Search for the stopping control. Repeat until
+the command says none is left. Keep, lower or move each finding. Run it, and add what it asks for to `OUT/review.json`.
+
+    SA review --threats --code CODE --docs DOCS --out OUT
+
+```json
+{"format_version": 1, "threats": [{"group": 7, "key": "address-no-owner-check", "code": "0123456789ab",
+  "verdict": "keep", "checks": {"control": "No middleware or database rule compares the owner",
+    "reachable": "Every customer has a login", "settings": "The route is on in all deployments",
+    "data": "The address of the order in the request"}, "reason": "All four checks leave it standing"}]}
+```
+
 ## Step 6: Report
 
-Add to `answers.json` what you know about the three scoring questions: `SCORE-01`, how harmful an unwanted change of
-the data or action would be; `SCORE-02`, whether another control limits how far a finding spreads; `CORE-11`, how many
-users and records a leak could affect. Then:
+Run `next` once more. Go on only if it says to run the report. Then:
 
     SA check --code CODE --docs DOCS --out OUT --all
     SA report --code CODE --docs DOCS --out OUT
 
+It writes an executive report (at most 3 pages) and a detailed report, each as HTML and PDF. The PDF needs an
+installed Chrome, Edge, or Chromium. Only if the user asks for all flows, evidence, answers, or other results, add
+`--details`: it also writes `additional-details.html`.
+
+If the user wants the tokens and cost in the report and names the log file of the session, first run
+`SA usage --out OUT --log FILE`, then `report`. Never look for logs yourself.
+
 Read `OUT/results.json` and tell the user, without copying secrets:
 
-1. Each label and reason. Never present a `Partial` or `Preliminary` report as complete. Even `Complete` only means
+1. Each label and reason. Never present a `Partial` or `Preliminary` report as complete. `Design-based`
+   means that there was no code. Even `Complete` only means
    that every attack on the list has a result.
 2. Threat counts by level, and first every threat with `people_can_be_harmed` (the attack list says so) or
    `needs_safety_review` (you or the check marked it for a safety engineer). Copy each threat ID from `results.json`,
    never from memory. A `level` such as `Informational` beside a high `score` is a temporary level for an unsure draft
-   rating (`temporary_level`): give both.
-3. How many questions are open (`state` is `unanswered`), and the first `main_assumptions` of `assumptions`.
+   rating (`temporary_level`): give both. Name the counts of `to_confirm` and `hardening_gaps` apart.
+   Without code, show the new `requirements`.
+3. How many questions are open (`state` is `unanswered`), each answer whose `audit` is `contradicted`, and the first
+   `main_assumptions` of `assumptions`.
 4. What you did not read or could not check, such as quotes of PDF files that the script cannot compare.
-5. The paths of `report.html`, `threats.csv`, and `results.json`. They describe real weaknesses: do not commit them
+5. The paths of both reports, `threats.csv`, and `results.json`. They describe real weaknesses: do not commit them
    to a public repository. The drafts need review by a security expert.

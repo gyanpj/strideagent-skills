@@ -24,8 +24,7 @@ MAX_GROUP = 8  # attacks
 MAX_SHOWN = 100  # parts and pairs in the printed text, so always all parts
 # The SHA-256 of target.json, the attack catalog, and in a list also of the question bank.
 SOURCES = re.compile(rb'"(?:target_)?sha256": "([0-9a-f]{64})"')
-# Authentication, authorization, tenant isolation, and transport: for flows between two parts.
-FLOW_DOMAINS = {3, 4, 5, 7}
+BETWEEN = "Between two parts"  # instead of a domain, for a group about the flows between them
 KEPT = "Nothing was replaced. Use a new --out folder, or move groups, findings, and results away"
 OTHER = (f"{GROUPS} in the --out folder has other content, such as groups for an earlier target or "
          f"catalog. {KEPT}")
@@ -59,9 +58,9 @@ def fits(attack, part):
 def build_groups(target):
     """Return (IDs of one or two parts, attacks) for each group, in order.
 
-    First each part on its own. Then each connected pair, with the attacks on the flows between its
-    parts that fit either of them. A pair gets as many groups as it needs: none has more than
-    MAX_GROUP attacks, and no attack is left out.
+    First each part on its own. Then one short group for each connected pair, with the few attacks
+    on the way between two parts that fit either of them: login, rights, and transport. All else
+    was asked for each part. No group has more than MAX_GROUP attacks.
     """
     parts = {part["id"]: part for part in target["parts"]}
     attacks, groups = sorted(load_shared("attacks")[0]["attacks"], key=order), []
@@ -72,13 +71,20 @@ def build_groups(target):
     pairs.sort(key=lambda pair: [list(parts).index(name) for name in pair])
     for names in [[name] for name in parts] + pairs:
         ids = set().union(*(fitting[name] for name in names))
+        pair = len(names) > 1
         chosen = [attack for attack in attacks if attack["id"] in ids
-                  and (len(names) == 1 or domain_number(attack) in FLOW_DOMAINS)]
-        for _, same in itertools.groupby(chosen, domain_number):
-            same = list(same)
+                  and (not pair or attack.get("between_parts"))]
+        alike = [chosen] if pair else [
+            list(same) for _, same in itertools.groupby(chosen, domain_number)]
+        for same in alike:
             groups += [(names, same[start:start + MAX_GROUP])
                        for start in range(0, len(same), MAX_GROUP)]
     return groups
+
+
+def domain_of(parts, attacks):
+    """Return the domain of a group, in words."""
+    return attacks[0]["domain"] if len(parts) == 1 else BETWEEN
 
 
 def unreviewed(attacks):
@@ -143,7 +149,7 @@ def build_contents(groups, start):
     """Return a function for each file name, so that only one group at a time is in memory."""
     def content(number, parts, attacks):
         return encode({**start, "group": number, "groups": len(groups), "parts": parts,
-                       "domain": attacks[0]["domain"], "unreviewed": unreviewed(attacks),
+                       "domain": domain_of(parts, attacks), "unreviewed": unreviewed(attacks),
                        "attacks": attacks})
 
     return {f"{number:02}.json": functools.partial(content, number, *group)
